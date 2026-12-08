@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 1.0.7 – 2026-12-08
+### New
+- Weather now sends only your rough area (about 11 km) to the forecast service, never your exact position.
+
 ## 1.0.6 – 2026-12-08
 ### New
 - The En Thadam camp logo now shows as the app icon on every screen, including low-resolution car screens (some showed an old picture).
