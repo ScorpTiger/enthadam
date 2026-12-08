@@ -1,0 +1,38 @@
+{
+  "name": "thadam-offroad",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "copy-worker": "node -e \"require('fs').copyFileSync('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs','public/maplibre-gl-worker.js')\"",
+    "dev": "npm run copy-worker && vite",
+    "build": "npm run copy-worker && node scripts/licenses.mjs && vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor-community/background-geolocation": "^1.3.2",
+    "@capacitor-community/bluetooth-le": "^8.4.0",
+    "@capacitor-community/keep-awake": "^8.0.1",
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/file-transfer": "^2.0.6",
+    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/geolocation": "^8.2.5",
+    "@capacitor/share": "^8.0.3",
+    "@protomaps/basemaps": "^5.7.2",
+    "fflate": "^0.8.3",
+    "maplibre-contour": "^0.2.0",
+    "maplibre-gl": "^6.19.0",
+    "pmtiles": "^4.5.0",
+    "suncalc": "^2.1.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.2",
+    "vite": "^8.3.8"
+  },
+  "type": "module"
+}

@@ -1,0 +1,17 @@
+node_modules/
+dist/
+android/app/build/
+android/build/
+android/.gradle/
+android/app/src/main/assets/public/
+android/local.properties
+*.pmtiles
+.DS_Store
+public/maplibre-gl-worker.js
+android/app/thadam.keystore
+docs/manual/EnThadam-User-Manual.pdf
+
+android/app/upload.keystore
+*.keystore
+*.jks
+public/EnThadam-User-Manual.pdf

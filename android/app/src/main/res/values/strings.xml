@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">En Thadam</string>
+    <string name="title_activity_main">En Thadam</string>
+    <string name="package_name">io.github.scorptiger.thadam</string>
+    <string name="custom_url_scheme">io.github.scorptiger.thadam</string>
+</resources>

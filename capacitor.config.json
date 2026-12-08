@@ -1,0 +1,11 @@
+{
+  "appId": "io.github.scorptiger.thadam",
+  "appName": "En Thadam",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#14110d",
+    "useLegacyBridge": true
+  },
+  "loggingBehavior": "none"
+}

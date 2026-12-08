@@ -1,0 +1,90 @@
+name: Build for Google Play
+
+# Every push to main builds the Google Play app bundle (EnThadam.aab), signed with the private upload key,
+# plus the user manual. Upload EnThadam.aab to Play Console → Testing → Internal testing.
+# The app itself is never offered for direct download: En Thadam is installed only from Google Play.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Release notes (what's new and what's removed)
+        run: python3 scripts/release_notes.py "1.0.${{ github.run_number }}"
+
+      - name: Build the user manual (PDF, shipped inside the app)
+        run: |
+          pip install --quiet reportlab pillow
+          ls /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf || (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core)
+          python3 docs/manual/build_manual.py "1.0.${{ github.run_number }}" public/EnThadam-User-Manual.pdf notes.json
+          cp public/EnThadam-User-Manual.pdf EnThadam-User-Manual.pdf
+
+      - name: Build web app
+        env:
+          VITE_UPDATE_REPO: ${{ github.repository }}   # map regions and remote settings come from this repository
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Upload key (private, from GitHub secrets)
+        env:
+          KEY: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          PASS: ${{ secrets.UPLOAD_KEY_PASS }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$PASS" ]; then echo "::error::Add the UPLOAD_KEYSTORE_B64 and UPLOAD_KEY_PASS secrets (Settings → Secrets and variables → Actions)"; exit 1; fi
+          printf '%s' "$KEY" | tr -d ' \r\n\t' | base64 -d > android/app/upload.keystore || { echo "::error::UPLOAD_KEYSTORE_B64 is not valid — paste it again"; exit 1; }
+
+      - name: Build the Google Play bundle
+        working-directory: android
+        env:
+          UPLOAD_KEY_PASS: ${{ secrets.UPLOAD_KEY_PASS }}
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon
+          cp app/build/outputs/bundle/release/app-release.aab ../EnThadam.aab
+          rm -f app/upload.keystore
+
+      - name: Publish the bundle and manual (Releases → "En Thadam 1.0.N", for uploading to Play Console)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver="1.0.${{ github.run_number }}"
+          gh release delete play-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create play-latest EnThadam.aab EnThadam-User-Manual.pdf --title "En Thadam $ver" --latest \
+            --notes "$(cat notes.md)
+
+          For Google Play only: upload EnThadam.aab in Play Console → Testing → Internal testing → Create new release. It cannot be installed directly.
+
+          versionCode: ${{ github.run_number }}
+          commit: ${{ github.sha }}"
+
+      - name: Move the notes into CHANGELOG.md
+        if: github.ref == 'refs/heads/main'
+        run: |
+          python3 scripts/release_notes.py "1.0.${{ github.run_number }}" --rotate
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md release-notes.md
+          git diff --cached --quiet && exit 0
+          git commit -m "Release notes for 1.0.${{ github.run_number }} [skip ci]"
+          git push
