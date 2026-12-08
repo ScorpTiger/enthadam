@@ -6,4 +6,6 @@ Format:  - What was removed — Why: the reason
 -->
 ## New
 
+- Weather now sends only your rough area (about 11 km) to the forecast service, never your exact position.
+
 ## Removed

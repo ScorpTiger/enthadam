@@ -28,7 +28,7 @@ En Thadam downloads only what it needs, from these services:
 | GitHub (github.com, raw.githubusercontent.com) | Map packs and a small settings file the owner can use to switch a feature off | The file being downloaded |
 | EOX (tiles.maps.eox.at) | Satellite imagery | The map tile being viewed or downloaded |
 | Amazon Web Services open data | Terrain (heights) | The map tile being viewed or downloaded |
-| Open-Meteo (api.open-meteo.com) | Weather forecast | The position the forecast is for |
+| Open-Meteo (api.open-meteo.com) | Weather forecast | Your rough area (position rounded to about 11 km) |
 
 These services receive your internet address, as with any download, under their own privacy policies. En Thadam sends nothing else.
 
