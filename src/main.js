@@ -276,6 +276,14 @@ async function registerMap(name) {
   return meta;
 }
 
+function redrawTiles() {
+  try {
+    for (const id of Object.keys(map.getStyle()?.sources || {})) { try { map.refreshTiles(id); } catch { /* not a tile source */ } }
+    map.triggerRepaint();
+    act.log('app', 'map tiles redrawn after returning to En Thadam');
+  } catch (e) { act.log('error', `redraw after resume failed: ${e.message}`); }
+}
+
 async function loadMaps() {
   state.maps = {};
   for (const n of await store.listMapFiles()) {
@@ -291,8 +299,8 @@ async function loadMaps() {
   const vec = byNewest('vector');
   if (!S.baseMap || !state.maps[S.baseMap] || S.autoBase !== false) S.baseMap = (pickByPosition(state.regionMaps) || vec[0])?.name || null;
   state.router = (pickByPosition(state.routers) || state.routers[0])?.router || null;
-  tiles.setPacks('sat', byNewest('satellite').map((m) => ({ name: m.name, pm: m.pm, minZoom: m.minZoom, maxZoom: m.maxZoom })));
-  tiles.setPacks('dem', byNewest('terrain').map((m) => ({ name: m.name, pm: m.pm, minZoom: m.minZoom, maxZoom: m.maxZoom })));
+  tiles.setPacks('sat', byNewest('satellite').map((m) => ({ name: m.name, pm: m.pm, minZoom: m.minZoom, maxZoom: m.maxZoom, bounds: m.bounds })));
+  tiles.setPacks('dem', byNewest('terrain').map((m) => ({ name: m.name, pm: m.pm, minZoom: m.minZoom, maxZoom: m.maxZoom, bounds: m.bounds })));
   const poi = await packs.latestPOI();
   setPOIs(poi?.data || []);
   state.poiVersion = poi?.version || null;
@@ -1461,7 +1469,7 @@ async function mapsSheet() {
       <div class="btns" style="margin:14px 0"><button class="primary" data-a="area">⬇ Download this area for offline</button></div>
       <p class="note" id="cacheCount">Counting stored tiles…</p>
       <h3>Downloaded areas</h3>
-      ${state.areas.length ? state.areas.map((a) => `<div class="row"><div class="grow"><div class="title">${esc(a.name)}</div><div class="sub">${a.layers.map((l) => (l === 'sat' ? 'imagery z' + a.maxZoom : 'terrain')).join(' + ')} · ${a.tiles.toLocaleString()} tiles · ${gb(a.bytes)} · ${new Date(a.updated || a.created).toLocaleDateString()}${a.failed ? ` · ${a.failed} missing` : ''}${a.status && a.status !== 'complete' ? ' · <b style="color:#ffb020">not finished</b>' : ''}</div></div><button class="btn sm" data-a="aview" data-id="${a.id}">View</button>${a.status && a.status !== 'complete' ? `<button class="primary sm" data-a="acont" data-id="${a.id}">▶ Continue</button>` : `<button class="btn sm" data-a="arefresh" data-id="${a.id}">Update</button>`}<button class="btn sm danger" data-a="adel" data-id="${a.id}">✕</button></div>`).join('') : '<div class="empty">No areas downloaded yet. Pan to where you will drive, then tap Download.</div>'}`,
+      ${state.areas.length ? state.areas.map((a) => `<div class="row"><div class="grow"><div class="title">${esc(a.name)}</div><div class="sub">${a.layers.map((l) => (l === 'sat' ? 'imagery z' + a.maxZoom : 'terrain')).join(' + ')} · ${a.tiles.toLocaleString()} tiles · ${gb(a.bytes)} · ${new Date(a.updated || a.created).toLocaleDateString()}${a.failed ? ` · ${a.failed} missing` : ''}${a.status && a.status !== 'complete' ? ' · <b style="color:#ffb020">not finished</b>' : ''}</div></div><button class="btn sm" data-a="aview" data-id="${a.id}">View</button>${a.status && a.status !== 'complete' ? `<button class="primary sm" data-a="acont" data-id="${a.id}">▶ Continue</button>` : a.failed ? `<button class="primary sm" data-a="acont" data-id="${a.id}" title="Download only the missing tiles">⬇ Get missing</button>` : `<button class="btn sm" data-a="arefresh" data-id="${a.id}">Update</button>`}<button class="btn sm danger" data-a="adel" data-id="${a.id}">✕</button></div>`).join('') : '<div class="empty">No areas downloaded yet. Pan to where you will drive, then tap Download.</div>'}`,
     updates: `
       <p class="note">New map versions are built every month in the cloud. When this unit is online, En Thadam checks for them and installs them in the background. <b>The previous version is always kept</b>, so you still have full detail offline if a download fails or is incomplete.</p>
       <div class="field"><label>Update source (GitHub repository “owner/name”)</label><input type="text" id="uRepo" value="${esc(S.updateRepo)}" placeholder="yourname/thadam"></div>
@@ -1493,9 +1501,17 @@ async function mapsSheet() {
     adel: async (id) => {
       const a = state.areas.find((x) => x.id === id);
       if (!(await confirmBox(`Delete the offline area “${esc(a.name)}”?`))) return;
+      // Stop it first if it is downloading, and take it off the list at once, so nothing resumes it
+      // while its tiles are being removed.
+      if (areaRunning?.area?.id === id) { a.userStopped = true; areaAbort?.abort(); }
       const others = state.areas.filter((x) => x.id !== id);
-      await tiles.deleteAreaTiles(a, others);
-      await store.del('areas', id); state.areas = others; mapsSheet();
+      state.areas = others; await store.del('areas', id);
+      mapsSheet();
+      toast(`Deleting “${a.name}”…`, 4000);
+      act.log('data', `area deleted: ${a.name}`);
+      await tiles.deleteAreaTiles(a, others, (p) => { if (p < 1) $('toast') && ($('toast').textContent = `Deleting “${a.name}”… ${Math.round(p * 100)}%`); });
+      redrawTiles();
+      toast(`Deleted “${a.name}”. You can download it again any time.`, 5000);
     },
     check: () => { saveUpdateFields(); checkUpdates(true); mapsSheet(); },
     routeoffer: () => routingOfferSheet(state.remote?.routing),
@@ -1533,20 +1549,29 @@ function areaSheet() {
   const b = map.getBounds();
   const bboxV = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
   const srcMax = tiles.satSource().maxzoom;
-  const zooms = [12, 13, 14, 15, 16, 17, 18].filter((z) => z <= srcMax);
-  let z = Math.min(srcMax, Math.max(13, Math.round(map.getZoom()) + 2));
+  // What the installed region maps already hold here: only the extra detail above that is downloaded.
+  const satHave = S.satSource === 'eox' ? tiles.packZoomFor('sat', bboxV) : -1;
+  const demHave = tiles.packZoomFor('dem', bboxV);
+  const zooms = [12, 13, 14, 15, 16, 17, 18].filter((v) => v <= srcMax && v > satHave);
+  let z = zooms.length ? Math.min(srcMax, Math.max(zooms[0], Math.round(map.getZoom()) + 2)) : srcMax;
   const est = () => {
-    const sat = $('aSat').checked ? tiles.countTiles(bboxV, 0, z) : 0;
-    const dem = $('aDem').checked ? tiles.countTiles(bboxV, 0, 12) : 0;
-    $('aEst').textContent = `${(sat + dem).toLocaleString()} tiles · about ${gb(sat * tiles.AVG_BYTES.sat + dem * tiles.AVG_BYTES.dem)}${sat + dem > 120000 ? ' — large: zoom in or lower the detail' : ''}`;
+    const sat = $('aSat').checked && zooms.length ? tiles.countTiles(bboxV, satHave + 1, z) : 0;
+    const dem = $('aDem').checked && demHave < 12 ? tiles.countTiles(bboxV, demHave + 1, 12) : 0;
+    $('aEst').textContent = sat + dem ? `${(sat + dem).toLocaleString()} new tiles · about ${gb(sat * tiles.AVG_BYTES.sat + dem * tiles.AVG_BYTES.dem)}${sat + dem > 120000 ? ' — large: zoom in or lower the detail' : ''}` : 'Nothing new to download for what you picked.';
   };
+  const haveTxt = satHave >= 0
+    ? (satHave >= srcMax
+      ? `<p class="okbox">Your installed maps already have satellite imagery here at the highest detail available (zoom ${satHave}). Nothing more to download for imagery.</p>`
+      : `<p class="okbox">Your installed maps already have satellite imagery here up to <b>zoom ${satHave}</b>. This only downloads the extra detail above that${zooms.length ? ` (zoom ${zooms[0]}${zooms.length > 1 ? '–' + zooms[zooms.length - 1] : ''})` : ''}, so nothing is downloaded twice.</p>`)
+    : '';
   openSheet('Download area for offline', `
     <p class="note">Downloads what is on screen now. Source: <b>${tiles.satSource().name}</b>.</p>
+    ${haveTxt}
     ${srcMax < 18 ? `<p class="note">This imagery stops at zoom ${srcMax} (about 10 m per pixel): dunes, wadis and escarpments are clear; single tracks are not. The terrain layer adds slopes and contours.</p>` : ''}
     <div class="field"><label>Name</label><input type="text" id="aName" value="Area ${state.areas.length + 1}"></div>
     <label class="toggle"><span>Satellite imagery</span><input type="checkbox" id="aSat" checked></label>
     <label class="toggle"><span>Terrain (3D, shading, contours, elevation)</span><input type="checkbox" id="aDem" checked></label>
-    <div class="field" style="margin-top:10px"><label>Imagery detail (max zoom)</label><div class="seg" id="aZ">${zooms.map((v) => `<button data-z="${v}" class="${v === z ? 'on' : ''}">z${v}</button>`).join('')}</div></div>
+    ${zooms.length ? `<div class="field" style="margin-top:10px"><label>Imagery detail (max zoom)</label><div class="seg" id="aZ">${zooms.map((v) => `<button data-z="${v}" class="${v === z ? 'on' : ''}">z${v}</button>`).join('')}</div></div>` : '<div id="aZ"></div>'}
     <p id="aEst"></p>
     <div class="btns"><button class="primary" data-a="start">⬇ Start download</button></div>`, {
     start: () => {
@@ -2850,6 +2875,15 @@ async function boot() {
   native.keepAwake();
   const unfinished = state.areas.filter((a) => a.status === 'downloading' || a.status === 'partial');
   if (unfinished.length) setTimeout(() => resumeAreaDownloads('app started'), 8000);
+  // Back from another app: Android may have paused file reads and the graphics while En Thadam was hidden.
+  // Tiles that failed meanwhile are drawn again (the map files reopen themselves on the next read).
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 2000) setTimeout(redrawTiles, 400);
+  });
+  map.on('webglcontextlost', () => act.log('error', 'graphics context lost'));
+  map.on('webglcontextrestored', () => { act.log('app', 'graphics context restored'); redrawTiles(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => resumeAreaDownloads('back in En Thadam'), 2000); });
   window.addEventListener('online', () => setTimeout(() => resumeAreaDownloads('internet back'), 5000));
   gps.start(S.demoGps);

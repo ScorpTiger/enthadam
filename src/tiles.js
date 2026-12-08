@@ -40,6 +40,15 @@ const urlFor = (layer, z, x, y) => (layer === 'sat' ? satSource().url : DEM_SOUR
 const packs = { sat: [], dem: [] }; // newest first: { name, pm, minZoom, maxZoom }
 export function setPacks(kind, list) { packs[kind] = list; }
 export function packMaxZoom(kind) { return Math.max(0, ...packs[kind].map((p) => p.maxZoom)); }
+/** Highest zoom that installed packs already cover for the whole of bbox ([w,s,e,n]); -1 when none does. */
+export function packZoomFor(kind, bbox) {
+  let z = -1;
+  for (const p of packs[kind]) {
+    const b = p.bounds;
+    if (b && bbox[0] >= b[0] - 1e-6 && bbox[1] >= b[1] - 1e-6 && bbox[2] <= b[2] + 1e-6 && bbox[3] <= b[3] + 1e-6) z = Math.max(z, p.maxZoom);
+  }
+  return z;
+}
 
 /* ---------------- IndexedDB tile cache ---------------- */
 let dbp;
@@ -246,7 +255,9 @@ export async function downloadArea({ bbox, layers, maxZoom, demMaxZoom = 12, onP
   const jobs = [];
   for (const layer of layers) {
     const top = layer === 'sat' ? Math.min(maxZoom, satSource().maxzoom) : Math.min(demMaxZoom, DEM_SOURCE.maxzoom);
-    for (const t of tilesIn(bbox, 0, top)) jobs.push([layer, ...t]);
+    // Zoom levels the installed map packs already hold for this whole area are not downloaded again.
+    const from = force ? 0 : packZoomFor(layer, bbox) + 1;
+    for (const t of tilesIn(bbox, from, top)) jobs.push([layer, ...t]);
   }
   let done = 0, failed = 0, bytes = 0, i = 0;
   const total = jobs.length;
@@ -279,14 +290,17 @@ export async function downloadArea({ bbox, layers, maxZoom, demMaxZoom = 12, onP
 }
 
 /** Remove a downloaded area's tiles, keeping any that another saved area also needs. */
-export async function deleteAreaTiles(area, otherAreas) {
+export async function deleteAreaTiles(area, otherAreas, onProgress) {
+  await flush(); // write out anything still pending, so it can't come back after the delete
   const keep = (l, z, x, y) => otherAreas.some((o) => o.layers.includes(l) && z <= (l === 'sat' ? o.maxZoom : o.demMaxZoom ?? 12) && inBBox(o.bbox, z, x, y));
   const keys = [];
   for (const l of area.layers) {
     const top = l === 'sat' ? area.maxZoom : area.demMaxZoom ?? 12;
     for (const [z, x, y] of tilesIn(area.bbox, 0, top)) if (!keep(l, z, x, y)) keys.push(`${l === 'sat' ? 'sat:' + area.source : 'dem'}/${z}/${x}/${y}`);
   }
-  for (let k = 0; k < keys.length; k += 500) await cacheDelete(keys.slice(k, k + 500));
+  for (let k = 0; k < keys.length; k += 4000) { await cacheDelete(keys.slice(k, k + 4000)); onProgress?.(Math.min(1, (k + 4000) / keys.length)); }
+  bmpCache.clear(); demCache.clear(); // nothing deleted stays on screen from memory
+  onProgress?.(1);
 }
 function inBBox(b, z, x, y) { return x >= lon2x(b[0], z) && x <= lon2x(b[2], z) && y >= lat2y(b[3], z) && y <= lat2y(b[1], z); }
 

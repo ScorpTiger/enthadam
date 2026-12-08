@@ -205,15 +205,37 @@ export async function importMapFile(file, onProgress) {
   return { name, persisted: true };
 }
 
+/**
+ * A stored map file that keeps working after Android pauses the app. Android can invalidate a File
+ * snapshot while En Thadam is in the background ("NotReadableError" when you switch back), so each
+ * read that fails opens the file again and retries once. Works like a File for slice().arrayBuffer().
+ */
+class StoredFile {
+  constructor(name, file, reopen) { this.name = name; this.file = file; this.size = file.size; this.type = file.type; this.reopen = reopen; }
+  slice(start, end) {
+    return { arrayBuffer: async () => {
+      try { return await this.file.slice(start, end).arrayBuffer(); }
+      catch (e) {
+        const f = await this.reopen();
+        if (!f) throw e;
+        this.file = f;
+        return f.slice(start, end).arrayBuffer();
+      }
+    } };
+  }
+}
+
+async function openStored(name) {
+  const dir = await mapsDir();
+  return (await dir.getFileHandle(name)).getFile();
+}
+
 export async function getMapFile(name) {
   if (sessionFiles.has(name)) return sessionFiles.get(name);
   if (!hasOPFS()) return null;
   try {
-    const dir = await mapsDir();
-    const fh = await dir.getFileHandle(name);
-    const f = await fh.getFile();
-    // FileSource uses file.name as cache key
-    return f.name === name ? f : new File([f], name);
+    const f = await openStored(name);
+    return new StoredFile(name, f, () => openStored(name).catch(() => null)); // FileSource uses .name as cache key
   } catch { return null; }
 }
 

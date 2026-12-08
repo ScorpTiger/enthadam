@@ -192,6 +192,7 @@ h3 { margin: 18px 0 6px; font-size: 16px; color: var(--accent); }
 .toolgrid .sos { background: rgba(229,72,77,.2); border-color: var(--danger); }
 .toolgrid .sos i { font-size: 22px; font-weight: 900; color: #ff8b8e; }
 .warnbox { background: rgba(229,72,77,.18); border: 1px solid var(--danger); padding: 10px 12px; border-radius: 10px; }
+.okbox { background: rgba(76,175,80,.15); border: 1px solid rgba(76,175,80,.7); padding: 10px 12px; border-radius: 10px; }
 .sosbox { background: #000; border: 2px solid var(--danger); border-radius: 14px; padding: 14px; text-align: center; font-family: ui-monospace, monospace; font-size: 17px; line-height: 1.6; margin-bottom: 12px; }
 .sosbox .big2 { font-size: 28px; font-weight: 800; color: #fff; }
 .btnlink { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
