@@ -5,5 +5,6 @@ release notes too. Write for the people using the app. For anything removed, alw
 Format:  - What was removed — Why: the reason
 -->
 ## New
+- The En Thadam camp logo now shows as the app icon on every screen, including low-resolution car screens (some showed an old picture).
 
 ## Removed
