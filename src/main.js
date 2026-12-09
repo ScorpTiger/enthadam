@@ -1005,7 +1005,7 @@ function navigate(f) {
     n.off = off; n.side = side > 0 ? 'right' : 'left';
     n.onTrack = off < Math.max(10, f.acc || 0) || a === b;
     if (n.onTrack) { lab.textContent = 'Track'; $('navOff').textContent = 'on track'; }
-    else if (n.join) { lab.textContent = 'Back to track'; $('navOff').textContent = `${fmtDist(n.joinLeft ?? off, S.units)} via tracks`; }
+    else if (n.join) { lab.textContent = 'Back via tracks'; $('navOff').textContent = `↩ ${fmtDist(n.joinLeft ?? off, S.units)}`; }
     else { lab.textContent = side > 0 ? 'Steer right' : 'Steer left'; $('navOff').textContent = side > 0 ? `${fmtDist(off, S.units)} ▶` : `◀ ${fmtDist(off, S.units)}`; }
     $('navOff').style.color = off > S.offRouteAlert ? 'var(--danger)' : '';
     if (n.kind === 'road') roadProgress(n, f, me, loc, off);
@@ -2915,7 +2915,7 @@ async function boot() {
   // Keep the map credits folded into the (i) button so they don't cover the map on phones.
   map.once('load', () => document.querySelectorAll('.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show')));
   updateNoMapHint();
-  window.__thadam = { remote, refreshRemote, onBackButton, sheetBack, appUpdateSheet, startRoute, onFix, setTrackFocus, emergencyNumbers, roughCountry, moreSheet, matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
+  window.__thadam = { carStyle, setNavCompact, remote, refreshRemote, onBackButton, sheetBack, appUpdateSheet, startRoute, onFix, setTrackFocus, emergencyNumbers, roughCountry, moreSheet, matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
 
   // Log map errors as readable text (default handler prints "[object Object]" in Android logs).
   let mapErrs = 0;

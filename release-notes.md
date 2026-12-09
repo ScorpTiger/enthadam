@@ -6,4 +6,7 @@ Format:  - What was removed — Why: the reason
 -->
 ## New
 
+- The nav card on phones is now about half as tall: the buttons sit in one row at the top and the numbers in two columns.
+- TrackBack: the way back along tracks now reads "Back via tracks ↩ 300 m", so it fits on the small card.
+
 ## Removed

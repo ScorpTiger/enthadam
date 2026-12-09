@@ -364,3 +364,19 @@ details.ctry > summary small { opacity: .7; margin-left: 6px; }
 .shoot span { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); background: rgba(10,14,40,.85); color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 700; animation: shootTxt 5s ease forwards; white-space: nowrap; }
 @keyframes shoot { 0% { opacity: 0; transform: translate(0, 0) rotate(18deg); } 10% { opacity: 1; } 100% { opacity: 0; transform: translate(140vw, 46vw) rotate(18deg); } }
 @keyframes shootTxt { 0%, 15% { opacity: 0; } 25%, 80% { opacity: 1; } 100% { opacity: 0; } }
+/* Phone: nav card buttons in one row at the top right, numbers in a 2×2 grid under the name (half the height). */
+@media (max-width: 700px), (orientation: portrait) and (max-width: 900px) {
+  #navBar:not(.compact) { position: absolute; align-items: flex-start; padding-top: 10px; }
+  #navBar:not(.compact) .navInfo { padding-top: 0; }
+  #navBar:not(.compact) .navName { margin-right: 150px; line-height: 40px; }
+  #navBar:not(.compact) .navNums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; margin-top: 6px; }
+  #navBar:not(.compact) .navNums span { min-width: 0; }
+  #navBar:not(.compact) .navNums b { display: block; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #navBar:not(.compact) .navNums label { font-size: 10px; }
+  #navBar:not(.compact) .navFocus, #navBar:not(.compact) .navMin, #navBar:not(.compact) .navStop { position: absolute; top: 8px; width: 42px; height: 42px; font-size: 18px; margin: 0; }
+  #navBar:not(.compact) .navStop { right: 8px; }
+  #navBar:not(.compact) .navMin { right: 56px; }
+  #navBar:not(.compact) .navFocus { right: 104px; }
+  #navBar.compact .navFocus { display: none; }
+  #navBar.compact #navEtaWrap { display: none; }
+}
