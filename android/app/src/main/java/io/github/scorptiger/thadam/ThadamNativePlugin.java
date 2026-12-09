@@ -249,12 +249,30 @@ public class ThadamNativePlugin extends Plugin {
         catch (Exception e) { call.reject(e.getMessage()); }
     }
 
+    /** The phone app answers the car map's imagery and terrain requests (see CarTiles). */
+    @PluginMethod
+    public void carTilesReady(PluginCall call) {
+        io.github.scorptiger.thadam.car.CarTiles.setEmitter((id, layer, z, x, y) -> {
+            JSObject ev = new JSObject(); ev.put("id", id); ev.put("layer", layer); ev.put("z", z); ev.put("x", x); ev.put("y", y);
+            notifyListeners("carTile", ev);
+        });
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void carTileReply(PluginCall call) {
+        io.github.scorptiger.thadam.car.CarTiles.reply(call.getInt("id", -1), call.getString("data", ""));
+        call.resolve();
+    }
+
     /** Store the map style for the car screen (written by the phone app, read by CarMapRenderer). */
     @PluginMethod
     public void carSetStyle(PluginCall call) {
         try {
             java.io.File d = new java.io.File(getContext().getFilesDir(), "car"); d.mkdirs();
-            try (java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(d, "style.json"))) { o.write(call.getString("json", "{}").getBytes("UTF-8")); }
+            String name = call.getString("name", "style.json");
+            if (!name.matches("style(-dark|-light)?\\.json")) name = "style.json";
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(d, name))) { o.write(call.getString("json", "{}").getBytes("UTF-8")); }
             new Thread(() -> io.github.scorptiger.thadam.car.CarMapRenderer.prepareAssetsPublic(getContext())).start();
             org.json.JSONObject s = new org.json.JSONObject(io.github.scorptiger.thadam.car.CarState.get().toString()); s.put("styleChanged", true);
             io.github.scorptiger.thadam.car.CarState.set(s);

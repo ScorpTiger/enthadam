@@ -19,6 +19,8 @@ import androidx.car.app.navigation.model.MessageInfo;
 import androidx.car.app.navigation.model.NavigationTemplate;
 import androidx.car.app.navigation.model.RoutingInfo;
 import androidx.car.app.navigation.model.Step;
+import androidx.car.app.navigation.model.TravelEstimate;
+import androidx.car.app.model.DateTimeWithZone;
 import androidx.core.graphics.drawable.IconCompat;
 import org.json.JSONObject;
 
@@ -38,7 +40,8 @@ public class MapScreen extends Screen implements CarState.Listener {
 
     @Override public void onCarState(JSONObject s) {
         JSONObject n = s.optJSONObject("nav");
-        String key = n == null ? "" : n.optString("cue") + "|" + Math.round(n.optDouble("dist", 0) / 50) + "|" + n.optString("type");
+        double d = n == null ? 0 : n.optDouble("dist", 0);
+        String key = n == null ? "" : n.optString("cue") + "|" + Math.round(d / (d >= 10000 ? 500 : d >= 1000 ? 100 : 20)) + "|" + n.optString("type") + "|" + Math.round(n.optDouble("angle", 0) / 10) + "|" + Math.round(n.optDouble("eta", 0) / 60);
         if (!key.equals(lastKey)) { lastKey = key; getCarContext().getMainExecutor().execute(this::invalidate); }
     }
 
@@ -71,6 +74,19 @@ public class MapScreen extends Screen implements CarState.Listener {
         }
     }
 
+    private static boolean imperial() { return "imperial".equals(CarState.get().optString("units")); }
+    /** Distance.create takes the number in the unit given (12.3 km, not 12300 "km"). */
+    static Distance distanceOf(double m, boolean imp) {
+        if (imp) {
+            double mi = m / 1609.344;
+            if (mi < 0.2) return Distance.create(Math.round(m * 3.28084 / 10) * 10, Distance.UNIT_FEET);
+            return Distance.create(mi < 10 ? Math.round(mi * 10) / 10.0 : Math.round(mi), mi < 10 ? Distance.UNIT_MILES_P1 : Distance.UNIT_MILES);
+        }
+        if (m < 1000) return Distance.create(m < 100 ? Math.round(m / 5) * 5 : Math.round(m / 10) * 10, Distance.UNIT_METERS);
+        double km = m / 1000;
+        return Distance.create(km < 10 ? Math.round(km * 10) / 10.0 : Math.round(km), km < 10 ? Distance.UNIT_KILOMETERS_P1 : Distance.UNIT_KILOMETERS);
+    }
+
     @NonNull @Override
     public Template onGetTemplate() {
         CarContext cx = getCarContext();
@@ -98,7 +114,15 @@ public class MapScreen extends Screen implements CarState.Listener {
             Maneuver.Builder mb = new Maneuver.Builder(maneuverType(type, ang)).setIcon(arrowIcon((float) ang, Color.WHITE));
             if (type.equals("roundabout")) mb = new Maneuver.Builder(Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CW).setRoundaboutExitNumber(Math.max(1, n.optInt("exit", 1))).setIcon(arrowIcon((float) ang, Color.WHITE));
             Step step = new Step.Builder(cue).setManeuver(mb.build()).build();
-            b.setNavigationInfo(new RoutingInfo.Builder().setCurrentStep(step, Distance.create(dist, dist >= 1000 ? Distance.UNIT_KILOMETERS : Distance.UNIT_METERS)).build());
+            double stepDist = n.optDouble("stepDist", dist);
+            b.setNavigationInfo(new RoutingInfo.Builder().setCurrentStep(step, distanceOf(stepDist, imperial())).build());
+            // Remaining distance and arrival time in the car's own trip card.
+            double eta = n.optDouble("eta", Double.NaN);
+            if (!Double.isNaN(eta) && eta > 0) {
+                long arrive = System.currentTimeMillis() + (long) (eta * 1000);
+                java.util.TimeZone tz = java.util.TimeZone.getDefault();
+                b.setDestinationTravelEstimate(new TravelEstimate.Builder(distanceOf(dist, imperial()), DateTimeWithZone.create(arrive, tz)).setRemainingTimeSeconds((long) eta).build());
+            }
         } else {
             JSONObject s = CarState.get();
             String title = CarState.lastUpdate == 0 ? "En Thadam" : "En Thadam — free drive";

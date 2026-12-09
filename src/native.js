@@ -51,7 +51,10 @@ export const native = {
   /** Android Auto bridge. */
   async carStatus() { if (!isNative || Capacitor.getPlatform() !== 'android') return null; try { return await ThadamNative.carStatus(); } catch { return null; } },
   carUpdate(obj) { if (!isNative || Capacitor.getPlatform() !== 'android') return; return ThadamNative.carUpdate({ json: JSON.stringify(obj) }).catch(() => {}); },
-  carSetStyle(obj) { if (!isNative || Capacitor.getPlatform() !== 'android') return; return ThadamNative.carSetStyle({ json: JSON.stringify(obj) }).catch(() => {}); },
+  carSetStyle(obj, name = 'style.json') { if (!isNative || Capacitor.getPlatform() !== 'android') return; return ThadamNative.carSetStyle({ json: JSON.stringify(obj), name }).catch(() => {}); },
+  /** The car map asks the phone for imagery/terrain tiles; handler({id, layer, z, x, y}). */
+  carTiles(handler) { if (!isNative || Capacitor.getPlatform() !== 'android') return; ThadamNative.addListener('carTile', handler); ThadamNative.carTilesReady().catch(() => {}); },
+  carTileReply(id, data) { return ThadamNative.carTileReply({ id, data }).catch(() => {}); },
   carAdoptMap(path) { return ThadamNative.carAdoptMap({ path }); },
   carRemoveMap() { return ThadamNative.carRemoveMap(); },
 

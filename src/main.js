@@ -247,7 +247,8 @@ function refreshOverlays() {
 }
 function updateNavLine() {
   const f = state.fix, n = state.nav;
-  src('navline')?.setData(fc(f && n ? [line([[f.lon, f.lat], n.aim || n.target])] : []));
+  // Way back to the trip along tracks, when there is one; otherwise the straight line to where you are heading.
+  src('navline')?.setData(fc(f && n ? [n.join ? line(n.join) : line([[f.lon, f.lat], n.aim || n.target])] : []));
 }
 
 /* =========================================================
@@ -808,6 +809,44 @@ function startRoute(coords, name, reverse, label) {
 }
 /* ---------- Road directions (optional pack) ---------- */
 const roadRouting = () => !!state.router && S.roadRoute !== false;
+/**
+ * Off a trip you are following (TrackBack / Follow): instead of a straight line through the desert, find a way
+ * back along the tracks and roads in the map, to the trip itself — the nearest point, or one a little further on
+ * if that is quicker. Needs the road-directions pack (it holds the desert tracks too).
+ */
+const JOIN_MIN_OFF = 150;
+async function planJoin(n, me, loc) {
+  if (n.joinPlanning || !roadRouting() || n.kind !== 'route') return;
+  n.joinPlanning = true; n.joinAt = Date.now();
+  try {
+    updateActiveRegion(true);
+    const total = n.cum.at(-1);
+    const cands = [loc.along, loc.along + 1000, loc.along + 3000].filter((a, i) => i === 0 || a < total - 200).map((a) => ({ along: a, at: pointAlong(n.route, n.cum, a) }));
+    let best = null;
+    for (const c of cands) {
+      const res = await state.router.route(me, c.at, { avoidTracks: false, maxNodes: 400_000 }).catch(() => null);
+      if (state.nav !== n) return;
+      if (!res || res.offroadStart > 1500) continue;
+      // Cost: the way there, minus the part of the trip it skips (that you would otherwise drive anyway).
+      const cost = res.dist - (c.along - loc.along);
+      if (!best || cost < best.cost) best = { cost, res, along: c.along };
+    }
+    const straight = distance(me, loc.point);
+    // Only worth it if it really follows the ground: not a huge detour, and not mostly off-road.
+    if (best && best.res.dist < Math.max(straight * 4, straight + 4000) && (best.res.offroadEnd || 0) < Math.max(400, best.res.dist * 0.5)) {
+      const join = [best.res.coords[0]];
+      for (const q of best.res.coords) if (distance(join.at(-1), q) >= 3) join.push(q);
+      if (join.at(-1) !== best.res.coords.at(-1)) join.push(best.res.coords.at(-1));
+      Object.assign(n, { join, joinCum: cumulative(join), joinAlong: best.along, joinHint: null });
+      act.log('nav', 'rejoin route along tracks', { km: +(best.res.dist / 1000).toFixed(2), straightKm: +(straight / 1000).toFixed(2) });
+      if (!n.joinSaid) { n.joinSaid = true; say(`Back to the track along existing tracks, ${spokenDist(best.res.dist)}`); }
+    } else {
+      n.join = null;
+      act.log('nav', 'rejoin: no sensible way along tracks — straight line', { straightKm: +(straight / 1000).toFixed(2) });
+    }
+    refreshOverlays();
+  } finally { n.joinPlanning = false; }
+}
 const ARROWS = { left: '↰', right: '↱', 'sharp left': '↰', 'sharp right': '↱', 'keep left': '↖', 'keep right': '↗', uturn: '⮌', roundabout: '⟳', arrive: '⚑', exit: '↗', merge: '⤴' };
 async function planRoad(n, me, reroute = false) {
   if (n.planning) return;
@@ -942,17 +981,35 @@ function navigate(f) {
     n.hint = loc.segment; off = loc.offRoute;
     dist = loc.remaining + (off > 30 ? off : 0);
     const look = Math.max(60, (f.speed || 0) * 8);
-    aim = off > 150 ? loc.point : pointAlong(n.route, n.cum, loc.along + look);
+    aim = off > JOIN_MIN_OFF ? loc.point : pointAlong(n.route, n.cum, loc.along + look);
+    if (n.kind === 'route') {
+      if (off <= JOIN_MIN_OFF * 0.6) { if (n.join) { n.join = null; n.joinSaid = false; refreshOverlays(); } }
+      else {
+        // Following the way back along tracks: aim along it, and replan if you leave it or it is old.
+        let jl = n.join ? locateOnRoute(me, n.join, n.joinCum, n.joinHint) : null;
+        if (jl) n.joinHint = jl.segment;
+        const stale = !n.join ? Date.now() - (n.joinAt || 0) > 30000 : jl.offRoute > 120 || Date.now() - n.joinAt > 120000;
+        if (stale && off > JOIN_MIN_OFF) planJoin(n, me, loc);
+        if (n.join && jl) {
+          aim = pointAlong(n.join, n.joinCum, jl.along + look);
+          n.joinLeft = n.joinCum.at(-1) - jl.along;
+          dist = n.joinLeft + Math.max(0, n.cum.at(-1) - n.joinAlong);
+        }
+      }
+    }
     const a = n.route[loc.segment], b = n.route[Math.min(loc.segment + 1, n.route.length - 1)];
     let side = (b[0] - a[0]) * (me[1] - a[1]) - (b[1] - a[1]) * (me[0] - a[0]); // > 0: you are left of the track
     // Driving the track the opposite way: left and right swap.
     if (f.heading != null && a !== b && Math.abs(((f.heading - bearing(a, b) + 540) % 360) - 180) > 90) side = -side;
     const lab = document.querySelector('#navOffWrap label');
-    if (off < Math.max(10, f.acc || 0) || a === b) { lab.textContent = 'Track'; $('navOff').textContent = 'on track'; }
+    n.off = off; n.side = side > 0 ? 'right' : 'left';
+    n.onTrack = off < Math.max(10, f.acc || 0) || a === b;
+    if (n.onTrack) { lab.textContent = 'Track'; $('navOff').textContent = 'on track'; }
+    else if (n.join) { lab.textContent = 'Back to track'; $('navOff').textContent = `${fmtDist(n.joinLeft ?? off, S.units)} via tracks`; }
     else { lab.textContent = side > 0 ? 'Steer right' : 'Steer left'; $('navOff').textContent = side > 0 ? `${fmtDist(off, S.units)} ▶` : `◀ ${fmtDist(off, S.units)}`; }
     $('navOff').style.color = off > S.offRouteAlert ? 'var(--danger)' : '';
     if (n.kind === 'road') roadProgress(n, f, me, loc, off);
-    else if (off > S.offRouteAlert && !n.offAlerted) { n.offAlerted = true; alertBar(`OFF TRACK · ${fmtDist(off, S.units)}`); beep(2); }
+    else if (off > S.offRouteAlert && !n.offAlerted) { n.offAlerted = true; $('navBar').classList.add('offalert'); alertBar(`OFF TRACK · ${fmtDist(off, S.units)}`); beep(2); }
     else if (off < S.offRouteAlert * 0.6 && n.offAlerted) { n.offAlerted = false; hideAlert(); }
   }
   n.aim = aim; n.dist = dist;
@@ -963,16 +1020,31 @@ function navigate(f) {
   $('navDist').textContent = fmtDist(dist, S.units);
   $('navBrg').textContent = `${Math.round(brg)}° ${cardinal(brg)}`;
   const spd = f.speed > 1.5 ? f.speed : null;
-  $('navEta').textContent = spd ? fmtDuration(dist / spd) : n.kind === 'road' && n.time ? fmtDuration(n.time * dist / Math.max(1, n.cum.at(-1))) : '—';
+  n.eta = spd ? dist / spd : n.kind === 'road' && n.time ? n.time * dist / Math.max(1, n.cum.at(-1)) : null;
+  $('navEta').textContent = n.eta != null ? fmtDuration(n.eta) : '—';
   if (!n.arrived && distance(me, n.target) < S.arrivalRadius && (n.kind === 'goto' || n.cum.at(-1) - (n.cum[n.hint] || 0) < S.arrivalRadius * 3)) {
     n.arrived = true; alertBar(`ARRIVED · ${n.name}`, true); beep(3); setTimeout(hideAlert, 8000);
   }
   voiceNav(n, dist, brg);
   updateNavLine();
+  placeAlert();
 }
 
-function alertBar(text, ok = false) { act.log('nav', `alert: ${text}`); say(text.replace(/^[^A-Za-z]+/, '')); const a = $('alertBar'); a.textContent = text; a.className = ok ? 'ok' : ''; a.hidden = false; }
-function hideAlert() { $('alertBar').hidden = true; }
+function alertBar(text, ok = false) { act.log('nav', `alert: ${text}`); say(text.replace(/^[^A-Za-z]+/, '')); const a = $('alertBar'); a.textContent = text; a.className = ok ? 'ok' : ''; a.hidden = false; placeAlert(); }
+function hideAlert() { $('alertBar').hidden = true; $('navBar').classList.remove('offalert'); }
+/** Keep the red/green alert just under the nav card, never on top of it. */
+function placeAlert() {
+  const a = $('alertBar'), nb = $('navBar');
+  if (a.hidden) return;
+  a.style.top = nb.hidden ? '' : `${nb.offsetTop + nb.offsetHeight + 8}px`;
+}
+function setNavCompact(on) {
+  setS('navCompact', !!on);
+  $('navBar').classList.toggle('compact', !!on);
+  $('navMin').textContent = on ? '▾' : '▴';
+  $('navMin').title = on ? 'Show the full card' : 'Make this card smaller';
+  placeAlert();
+}
 
 let audioCtx, chromeT;
 function beep(n = 1, freq = 880) {
@@ -1956,40 +2028,93 @@ async function sendConvoyText(text) {
 /* ---------- Android Auto ---------- */
 let carInfo = null, carInfoAt = 0, carSentAt = 0, carStyleSent = null;
 const TURN_ANGLE = { left: -90, right: 90, 'sharp left': -135, 'sharp right': 135, 'keep left': -30, 'keep right': 30, uturn: 180, arrive: 0, merge: -20, straight: 0 };
-function carStyle(dir) {
-  const theme = S.night ? 'dark' : 'light';
-  const layers = pmLayers('protomaps', namedFlavor(theme), { lang: S.lang });
+const CAR_TILES = 'https://tiles.thadam.invalid';
+/** The car map's style: the same look as the phone map (satellite, hillshade, roads and desert tracks). */
+function carStyle(dir, theme, hasMap) {
+  const night = theme === 'dark';
+  const satMax = Math.max(tiles.satSource().maxzoom, tiles.packMaxZoom('sat'));
+  const sources = {
+    sat: { type: 'raster', tiles: [`${CAR_TILES}/sat/{z}/{x}/{y}`], tileSize: 256, maxzoom: satMax },
+    dem: { type: 'raster-dem', tiles: [`${CAR_TILES}/dem/{z}/{x}/{y}`], tileSize: 256, maxzoom: 12, encoding: 'terrarium' },
+  };
+  let vector = [];
+  if (hasMap) {
+    sources.protomaps = { type: 'vector', url: `pmtiles://file://${dir}/ksa-map.pmtiles` };
+    vector = pmLayers('protomaps', namedFlavor(theme), { lang: S.lang });
+    for (const l of vector) if (l.id === 'roads_other') l.paint = { ...l.paint, 'line-color': night ? '#a5703f' : '#9a5b22', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, 1.2, 18, 6] };
+  }
+  // The car always gets hillshade: it is the only way to see the shape of the land there (no 3D).
+  const hill = { id: 'hillshade', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': S.mapMode === 'topo' ? 0.5 : 0.3, 'hillshade-shadow-color': '#3b2a18', 'hillshade-highlight-color': '#fff6e5', 'hillshade-illumination-anchor': 'map' } };
+  const sat = { id: 'satellite', type: 'raster', source: 'sat', paint: { 'raster-opacity': S.satOpacity, 'raster-fade-duration': 0 } };
+  let layers;
+  if (S.mapMode === 'topo' && hasMap) {
+    layers = vector;
+    const at = layers.findIndex((l) => l.id === 'landuse_pedestrian');
+    layers.splice(at > 0 ? at : 1, 0, hill);
+  } else {
+    layers = [{ id: 'background', type: 'background', paint: { 'background-color': night ? '#141414' : '#2b261f' } }, sat, hill];
+    if (S.mapMode !== 'satellite' && hasMap) layers.push(...hybridize(vector));
+  }
+  if (hasMap && S.highlightTracks && S.mapMode !== 'satellite') {
+    layers.push({ id: 'desert-tracks', type: 'line', source: 'protomaps', 'source-layer': 'roads', minzoom: 9, filter: ['==', ['get', 'kind_detail'], 'track'], layout: { 'line-cap': 'round' },
+      paint: { 'line-color': '#ff8a00', 'line-opacity': 0.95, 'line-dasharray': [2, 1.2], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1, 13, 2.4, 17, 5] } });
+  }
   // The car map engine can't read the web map's multi-script label formatting: use plain names there.
   const nameKey = S.lang === 'ar' ? 'name:ar' : 'name:en';
+  const noSpace = (v) => (Array.isArray(v) ? v.map(noSpace) : typeof v === 'string' && v.startsWith('Noto Sans') ? v.replace(/ /g, '') : v);
   for (const l of layers) {
     const tf = l.layout?.['text-field'];
     if (tf && /format|is-supported-script|pgf:/.test(JSON.stringify(tf))) l.layout['text-field'] = ['to-string', ['coalesce', ['get', nameKey], ['get', 'name'], '']];
     // Font folders on the car side have no spaces ("NotoSansRegular"); some layers pick the font with an expression.
-    const noSpace = (v) => (Array.isArray(v) ? v.map(noSpace) : typeof v === 'string' && v.startsWith('Noto Sans') ? v.replace(/ /g, '') : v);
     if (l.layout?.['text-font']) l.layout['text-font'] = noSpace(l.layout['text-font']);
   }
-  for (const l of layers) if (l.id === 'roads_other') l.paint = { ...l.paint, 'line-color': S.night ? '#a5703f' : '#9a5b22', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, 1.2, 18, 6] };
   // Fonts and map symbols are read straight from the app package (asset://), the map from the car copy.
-  return { version: 8, glyphs: `file://${dir}/fonts/{fontstack}/{range}.pbf`, sprite: `asset://public/assets/sprites/${theme}`, sources: { protomaps: { type: 'vector', url: `pmtiles://file://${dir}/ksa-map.pmtiles` } }, layers };
+  return { version: 8, glyphs: `file://${dir}/fonts/{fontstack}/{range}.pbf`, sprite: `asset://public/assets/sprites/${theme}`, sources, layers };
 }
+/** Answer the car map's imagery and terrain requests from the phone's own packs, areas and cache. */
+let carTilesOn = false;
+function carTilesListen() {
+  if (carTilesOn || !native.isNative) return;
+  carTilesOn = true;
+  const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  native.carTiles(async ({ id, layer, z, x, y }) => {
+    let data = '';
+    try { const r = await tiles.getTile(layer === 'dem' ? 'dem' : 'sat', z, x, y); if (r?.data) data = b64(r.data); } catch { /* no tile */ }
+    native.carTileReply(id, data);
+  });
+}
+function carStyleKey() { return [S.lang, S.mapMode, S.highlightTracks, S.satOpacity, S.satSource, tiles.packMaxZoom('sat'), carInfo?.mapBytes > 0].join('|'); }
 async function carSync() {
   if (!native.isNative) return;
   if (!carInfo || Date.now() - carInfoAt > 10000) { carInfo = await native.carStatus(); carInfoAt = Date.now(); if (!carInfo) return; }
-  if (carInfo.mapBytes && carStyleSent !== `${S.night}|${S.lang}`) { carStyleSent = `${S.night}|${S.lang}`; native.carSetStyle(carStyle(carInfo.dir)); }
+  carTilesListen();
+  if (carStyleSent !== carStyleKey()) {
+    carStyleSent = carStyleKey();
+    const has = carInfo.mapBytes > 0;
+    await native.carSetStyle(carStyle(carInfo.dir, 'light', has), 'style-light.json');
+    await native.carSetStyle(carStyle(carInfo.dir, 'dark', has), 'style-dark.json');
+  }
   if (!carInfo.connected && Date.now() - carSentAt < 10000) return;
   carSentAt = Date.now();
   const thin = (pts, max) => { if (!pts || pts.length <= max) return pts || []; const k = Math.ceil(pts.length / max); return pts.filter((_, i) => i % k === 0 || i === pts.length - 1); };
   const n = state.nav, f = state.fix;
   let nav = null;
-  if (n && !n.arrived) {
+  if (n && !n.arrived && f) {
+    const me = [f.lon, f.lat];
+    const head = f.speed > 2 && f.heading != null ? f.heading : null;
+    const aim = n.aim || n.target;
+    const b = aim ? bearing(me, aim) : 0;
+    const dist = n.dist ?? (n.target ? distance(me, n.target) : 0);
+    const base = { active: true, name: n.name, dist: Math.round(dist), eta: n.eta ?? null, angle: head == null ? b : ((b - head + 540) % 360) - 180, type: 'straight' };
     const st = n.next;
-    if (n.kind === 'road' && st) nav = { active: true, name: n.name, cue: st.text, dist: Math.round(st.left), type: st.type === 'roundabout' ? 'roundabout' : st.type, exit: st.exit || 1, angle: st.type === 'exit' ? (st.side === 'left' ? -45 : 45) : TURN_ANGLE[st.type] ?? 0 };
-    else if (f) {
-      const tgt = n.kind === 'goto' ? n.target : n.route?.at(-1);
-      const d = tgt ? distance([f.lon, f.lat], tgt) : 0, b = tgt ? bearing([f.lon, f.lat], tgt) : 0;
-      const head = f.speed > 2 && f.heading != null ? f.heading : null;
-      nav = { active: true, name: n.name, cue: `${n.name} — ${head == null ? cardinal(b) : 'straight line'}`, dist: Math.round(d), type: 'straight', angle: head == null ? b : ((b - head + 540) % 360) - 180 };
+    if (n.kind === 'road' && st) Object.assign(base, { cue: st.text, stepDist: Math.round(st.left), type: st.type === 'roundabout' ? 'roundabout' : st.type, exit: st.exit || 1, angle: st.type === 'exit' ? (st.side === 'left' ? -45 : 45) : TURN_ANGLE[st.type] ?? 0 });
+    else if (n.kind === 'goto') base.cue = `${n.name} — ${head == null ? cardinal(b) : 'straight line'}`;
+    else {
+      Object.assign(base, { off: n.off != null ? Math.round(n.off) : null, side: n.side || '', onTrack: !!n.onTrack, offAlert: !!n.offAlerted });
+      if (n.join) Object.assign(base, { joinLeft: Math.round(n.joinLeft ?? 0) });
+      base.cue = n.onTrack || n.off == null ? n.name : n.join ? `Back to the track along tracks · ${n.name}` : `Steer ${n.side} ${fmtDist(n.off, S.units)} · ${n.name}`;
     }
+    nav = base;
   }
   const here = f ? [f.lon, f.lat] : null;
   const pts = (S.showWaypoints ? state.waypoints : []).map((w) => ({ lon: w.lon, lat: w.lat, name: w.name, color: w.color || '#e8a33d', d: here ? distance(here, [w.lon, w.lat]) : 0 }))
@@ -1997,8 +2122,11 @@ async function carSync() {
     .concat(convoyMembers().map((m) => ({ lon: m.lon, lat: m.lat, name: m.name, color: Date.now() - m.at > 600000 ? '#8a8a8a' : '#00c2ff' })));
   native.carUpdate({
     nav, route: n ? thin((n.route || (here && n.target ? [here, n.target] : null))?.map((c) => [c[0], c[1]]), 1500) : [],
+    join: n && n.join?.length > 1 ? n.join.map((c) => [c[0], c[1]]) : [],
     track: thin(state.rec.points.map((p) => [p[0], p[1]]), 1500), points: pts,
     recording: state.rec.active, tripText: state.rec.active ? fmtDist(state.rec.dist, S.units) : '', units: S.units,
+    fix: f ? { speed: f.speed ?? -1, heading: f.speed > 1 && f.heading != null ? f.heading : null, alt: f.alt ?? state.ground ?? null } : null,
+    night: !!S.night, redMode: !!S.redMode, tint: (TINTS[S.tint] || TINTS.red).c, tintDim: S.tintDim ?? 0.35,
   });
 }
 /* ---------- map regions (worldwide packs) ---------- */
@@ -2054,7 +2182,7 @@ async function carSheet() {
   const mapItem = state.remote?.[carReg === 'ksa' ? 'map' : `${carReg}/map`];
   const have = info?.mapBytes > 0;
   openSheet('Android Auto', `
-    <p>En Thadam can run on a car screen through <b>Android Auto</b>: your phone draws En Thadam’s own offline street map on the car display, with your position, the trip you are recording, your route and turn card, waypoints, convoy cars and a 3D <b>Qibla</b> button.</p>
+    <p>En Thadam can run on a car screen through <b>Android Auto</b>: your phone draws En Thadam’s own offline map on the car display, with your position, the trip you are recording, your route and turn card, waypoints, convoy cars and a 3D <b>Qibla</b> button.</p>
     ${!info ? '<p class="warnbox">Android Auto works with the En Thadam app on an Android phone.</p>' : `
     <p class="sosbox" style="border-color:var(--line)">Car connected now: <b>${info.connected ? 'yes' : 'no'}</b><br>Street map for the car: <b>${have ? gb(info.mapBytes) : 'not prepared'}</b></p>
     <div class="btns">${have ? '<button class="btn danger" data-a="rm">Remove car map</button>' : `<button class="primary" data-a="prep">⬇ Prepare the car map${mapItem ? ` (${gb(mapItem.size)})` : ''}</button>`}</div>
@@ -2062,7 +2190,7 @@ async function carSheet() {
     <h3>First-time setup on the phone</h3>
     <ol class="note"><li>Prepare the car map here (a separate copy of the street map, because the car screen is drawn by Android, not by this app window).</li>
     <li>Plug the phone into the car (or connect wirelessly) and pick <b>En Thadam</b> from the Android Auto app list.</li></ol>
-    <p class="note">Satellite imagery and terrain stay on the phone screen; the car shows the street and track map. Routes and Go To are started on the phone and appear on the car screen automatically.</p>`, {
+    <p class="note">The car screen shows the same map as the phone: satellite imagery (your downloaded areas and packs, or online when there is signal), the shape of the land (hillshade), roads and desert tracks. Speed, heading, altitude, distance to go, ETA and which way to steer are shown in the corner. Night-vision and night colours follow the phone. Routes, TrackBack and Go To are started on the phone and appear on the car screen automatically.</p>`, {
     prep: async () => {
       if (!mapItem) { toast('Check for map updates first (Maps → Updates & files), then try again', 6000); return; }
       setS('carMap', true); setS('carRegion', carReg);
@@ -2125,7 +2253,10 @@ function qiblaSheet() {
   const f = state.fix, c = map.getCenter();
   const here = f ? [f.lon, f.lat] : [c.lng, c.lat];
   const q = qiblaBearing(here), km = distance(here, KAABA) / 1000;
-  qiblaView ||= isPhone() ? 'flat' : '3d';
+  // Driving: the phone's compass is thrown off by the car's metal and the phone isn't flat, so start with the
+  // GPS-based car view (the same direction the car screen shows).
+  const drivingNow = f && f.speed > 4 && f.heading != null;
+  qiblaView = drivingNow ? '3d' : qiblaView || (isPhone() ? 'flat' : '3d');
   src('qibla')?.setData(fc([line(greatCircle(here, KAABA))]));
   act.log('nav', 'qibla opened', { bearing: Math.round(q), view: qiblaView, gps: !!f });
   openSheet('Qibla', `
@@ -2153,6 +2284,7 @@ function qiblaSheet() {
     $('qText').innerHTML = head == null
       ? (qiblaView === 'flat' ? 'No compass reading — lay the phone flat and move it in a figure-8 to wake the compass.' : `Facing north, qibla is <b>${Math.round(q)}°</b> to the right.`)
       : ok ? '<b style="color:#1fbf6a">✓ You are facing the qibla</b>' : `Turn <b>${Math.abs(Math.round(off))}° ${off > 0 ? 'right ↻' : 'left ↺'}</b>`;
+    if (qiblaView === 'flat' && moving) { $('qHint').innerHTML = '<span class="warnbox" style="display:block">You are driving: the phone compass is not reliable inside a moving car (metal, magnets, phone not flat). Use <b>🚙 Car (3D)</b> — it uses the GPS driving direction, the same as the car screen.</span>'; return; }
     $('qHint').textContent = qiblaView === 'flat'
       ? 'Hold the phone flat (screen up), away from the car, metal and magnets. If the arrow drifts, move the phone in a figure-8.'
       : how === 'gps' ? 'Direction measured from your driving direction (GPS).' : how === 'compass' ? 'Direction from the compass — park and stay away from strong magnets.' : 'Drive a few metres in a straight line so En Thadam knows which way the car faces.';
@@ -2826,7 +2958,11 @@ async function boot() {
     if (!hasStreetMap && [...wantedRegions()].length) { state.noMapDismissed = false; checkUpdates(true); }
     else if (here && !wantedRegions().has(here.id)) { if (S.autoUpdate === 'off') setS('autoUpdate', 'any'); addRegion(here.id); } else regionSheet();
   };
-  $('navStop').onclick = stopNav;
+  $('navStop').onclick = async () => { if (state.nav && !state.nav.arrived && !(await confirmBox(`Stop ${esc(state.nav.name)}?`))) return; stopNav(); };
+  $('navMin').onclick = (e) => { e.stopPropagation(); setNavCompact(!S.navCompact); };
+  document.querySelector('#navBar .navInfo').onclick = () => { if (S.navCompact) setNavCompact(false); };
+  setNavCompact(!!S.navCompact);
+  window.addEventListener('resize', placeAlert);
   $('navFocus').onclick = () => setTrackFocus(!S.trackFocus);
   $('navFocus').classList.toggle('on', !!S.trackFocus);
   $('planUndo').onclick = () => { state.plan?.points.pop(); refreshPlan(); renderPlanBar(); };

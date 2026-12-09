@@ -95,6 +95,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .navFocus.on { background: var(--accent); border-color: var(--accent); }
 #alertBar { position: absolute; left: calc(var(--dash-w) + 12px); right: calc(var(--tool-w) + 12px); top: 112px; z-index: 4; background: var(--danger); color: #fff; font-weight: 800; text-align: center; padding: 12px; border-radius: 12px; font-size: 18px; }
 #alertBar.ok { background: var(--ok); }
+.navMin { width: 44px; height: 56px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.06); font-size: 20px; margin-right: 8px; flex: none; }
+/* Small nav card: one line (arrow, distance, steer, ETA) so most of the map stays visible. Tap it to open it again. */
+#navBar.compact { padding: 6px 10px; gap: 10px; }
+#navBar.compact .navArrow { width: 40px !important; height: 40px !important; }
+#navBar.compact .navName { display: none; }
+#navBar.compact .navNums { margin-top: 0; gap: 14px; flex-wrap: nowrap; overflow: hidden; }
+#navBar.compact .navNums label { display: none; }
+#navBar.compact .navNums b { font-size: 19px !important; white-space: nowrap; }
+#navBar.compact #navBrgWrap { display: none; }
+#navBar.compact .navFocus, #navBar.compact .navStop, #navBar.compact .navMin { width: 42px; height: 42px; font-size: 18px; margin-right: 4px; }
+#navBar.offalert { border-color: var(--danger); box-shadow: 0 0 0 2px var(--danger), 0 4px 18px rgba(0,0,0,.4); }
 
 /* ---------- no map ---------- */
 #noMap { position: absolute; left: calc(var(--dash-w) + 40px); right: calc(var(--tool-w) + 90px); bottom: 40px; z-index: 2; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; }

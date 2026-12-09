@@ -65,6 +65,11 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     private MapView mapView;
     private MapLibreMap map;
     private QiblaView qiblaView;
+    private InfoView infoView;
+    private FrameLayout root;
+    private CarContext carCtx;
+    private String themeLoaded = "";
+    private String tintApplied = "";
     private boolean follow = true, qibla = false;
     private double zoom = 15;
     private Location last;
@@ -81,7 +86,8 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     };
 
     public CarMapRenderer(CarContext c) {
-        ctx = c; main = c.getMainExecutor();
+        ctx = c; main = c.getMainExecutor(); carCtx = c;
+        CarTiles.install();
         c.getCarService(AppManager.class).setSurfaceCallback(this);
         CarState.add(this);
         startLocation();
@@ -89,6 +95,7 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     /** Off-car use (self-test): draw into any surface. */
     public CarMapRenderer(Context c, Location at) {
         ctx = c; main = c.getMainExecutor(); last = at;
+        CarTiles.install();
         CarState.add(this);
     }
 
@@ -122,10 +129,17 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
         for (String n : list) copyAssetDir(am, from + "/" + n, new File(to, n));
     }
 
-    private String styleJson() {
-        File f = new File(carDir(ctx), "style.json");
-        File mapFile = new File(carDir(ctx), "ksa-map.pmtiles");
-        if (f.exists() && mapFile.exists()) {
+    /** Dark map when the phone is in night or night-vision mode, or the car screen itself is in night mode. */
+    private String wantedTheme() {
+        JSONObject s = CarState.get();
+        boolean dark = s.optBoolean("night") || s.optBoolean("redMode");
+        try { if (carCtx != null && carCtx.isDarkMode()) dark = true; } catch (Exception ignored) {}
+        return dark ? "dark" : "light";
+    }
+    private String styleJson(String theme) {
+        File f = new File(carDir(ctx), "style-" + theme + ".json");
+        if (!f.exists()) f = new File(carDir(ctx), "style.json");
+        if (f.exists()) {
             try { return new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8"); } catch (Exception e) { Log.w(TAG, "style read", e); }
         }
         // No street map on this phone yet: a plain background so the route, trip and position still show.
@@ -144,12 +158,18 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
         display = dm.createVirtualDisplay("En ThadamCarMap", w, h, dpi, surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY);
         presentation = new Presentation(ctx, display.getDisplay());
         MapLibre.getInstance(presentation.getContext());
-        mapView = new MapView(presentation.getContext(), new MapLibreMapOptions().textureMode(false).attributionEnabled(false).logoEnabled(false).compassEnabled(false));
+        // Texture mode: the map is part of the view tree, so the night-vision colour filter can cover it too.
+        mapView = new MapView(presentation.getContext(), new MapLibreMapOptions().textureMode(true).attributionEnabled(false).logoEnabled(false).compassEnabled(false));
         qiblaView = new QiblaView(presentation.getContext());
         qiblaView.setVisibility(qibla ? View.VISIBLE : View.GONE);
-        FrameLayout root = new FrameLayout(presentation.getContext());
+        infoView = new InfoView(presentation.getContext());
+        root = new FrameLayout(presentation.getContext());
         root.addView(mapView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(qiblaView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(infoView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (!visible.isEmpty()) { qiblaView.setArea(visible); infoView.setArea(visible); }
+        tintApplied = "";
+        applyTint();
         presentation.setContentView(root);
         presentation.show();
         mapView.onCreate(null); mapView.onStart(); mapView.onResume();
@@ -164,13 +184,16 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
 
     private void loadStyle() {
         if (map == null) return;
-        map.setStyle(new Style.Builder().fromJson(styleJson()), style -> {
+        themeLoaded = wantedTheme();
+        map.setStyle(new Style.Builder().fromJson(styleJson(themeLoaded)), style -> {
             style.addSource(new GeoJsonSource("rm-route"));
             style.addSource(new GeoJsonSource("rm-track"));
+            style.addSource(new GeoJsonSource("rm-join"));
             style.addSource(new GeoJsonSource("rm-qibla"));
             style.addSource(new GeoJsonSource("rm-pts"));
             style.addSource(new GeoJsonSource("rm-me"));
             style.addLayer(new LineLayer("rm-route", "rm-route").withProperties(PropertyFactory.lineColor("#ff00d4"), PropertyFactory.lineWidth(9f), PropertyFactory.lineOpacity(0.8f), PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)));
+            style.addLayer(new LineLayer("rm-join", "rm-join").withProperties(PropertyFactory.lineColor("#ff00d4"), PropertyFactory.lineWidth(6f), PropertyFactory.lineDasharray(new Float[] { 1.5f, 1f }), PropertyFactory.lineCap(Property.LINE_CAP_ROUND)));
             style.addLayer(new LineLayer("rm-track", "rm-track").withProperties(PropertyFactory.lineColor("#e5000b"), PropertyFactory.lineWidth(5f), PropertyFactory.lineCap(Property.LINE_CAP_ROUND)));
             style.addLayer(new LineLayer("rm-qibla", "rm-qibla").withProperties(PropertyFactory.lineColor("#1fbf6a"), PropertyFactory.lineWidth(5f), PropertyFactory.lineDasharray(new Float[] { 3f, 2f })));
             style.addLayer(new CircleLayer("rm-pts", "rm-pts").withProperties(PropertyFactory.circleRadius(9f), PropertyFactory.circleColor(org.maplibre.android.style.expressions.Expression.get("color")), PropertyFactory.circleStrokeColor("#ffffff"), PropertyFactory.circleStrokeWidth(3f)));
@@ -187,6 +210,27 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
         visible.set(r);
         if (map != null && mapView != null) map.setPadding(r.left, r.top, mapView.getWidth() - r.right, mapView.getHeight() - r.bottom);
         if (qiblaView != null) qiblaView.setArea(r);
+        if (infoView != null) infoView.setArea(r);
+    }
+    /** The car switched between day and night screen. */
+    public void onCarConfigurationChanged() {
+        main.execute(() -> { if (map != null && !wantedTheme().equals(themeLoaded)) loadStyle(); });
+    }
+    /** Night-vision screen on the phone: the same colour filter on the car screen. */
+    private void applyTint() {
+        if (root == null) return;
+        JSONObject s = CarState.get();
+        String key = s.optBoolean("redMode") ? s.optString("tint", "#ff0000") + "|" + s.optDouble("tintDim", 0.35) : "";
+        if (key.equals(tintApplied)) return;
+        tintApplied = key;
+        if (key.isEmpty()) { root.setLayerType(View.LAYER_TYPE_NONE, null); return; }
+        int c; try { c = Color.parseColor(s.optString("tint", "#ff0000")); } catch (Exception e) { c = Color.RED; }
+        float k = (float) (1 - Math.max(0, Math.min(0.9, s.optDouble("tintDim", 0.35))));
+        android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
+        // Multiply by the tint colour (as the phone's screen filter does), then dim.
+        cm.setScale(Color.red(c) / 255f * k, Color.green(c) / 255f * k, Color.blue(c) / 255f * k, 1f);
+        Paint p = new Paint(); p.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
+        root.setLayerType(View.LAYER_TYPE_HARDWARE, p);
     }
     @Override public void onStableAreaChanged(@NonNull Rect r) {}
     @Override public void onSurfaceDestroyed(@NonNull SurfaceContainer sc) { release(); }
@@ -259,6 +303,7 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     }
 
     private void onPosition() {
+        if (infoView != null && last != null) infoView.setFix(last);
         if (map == null || last == null || map.getStyle() == null) return;
         GeoJsonSource me = map.getStyle().getSourceAs("rm-me");
         if (me != null) me.setGeoJson("{\"type\":\"Point\",\"coordinates\":[" + last.getLongitude() + "," + last.getLatitude() + "]}");
@@ -273,11 +318,14 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     @Override public void onCarState(JSONObject s) {
         if (map == null) return;
         main.execute(() -> {
+            applyTint();
+            if (infoView != null) infoView.setState(s);
             if (map == null || map.getStyle() == null) return;
             try {
-                if (s.optBoolean("styleChanged")) { loadStyle(); return; }
+                if (s.optBoolean("styleChanged") || !wantedTheme().equals(themeLoaded)) { loadStyle(); return; }
                 setLine("rm-route", s.optJSONArray("route"));
                 setLine("rm-track", s.optJSONArray("track"));
+                setLine("rm-join", s.optJSONArray("join"));
                 JSONArray feats = new JSONArray();
                 JSONArray w = s.optJSONArray("points");
                 for (int i = 0; w != null && i < w.length(); i++) {
@@ -301,7 +349,7 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
 
     public void release() {
         if (mapView != null) { try { mapView.onPause(); mapView.onStop(); mapView.onDestroy(); } catch (Exception ignored) {} }
-        mapView = null; map = null;
+        mapView = null; map = null; root = null; infoView = null; qiblaView = null;
         if (presentation != null) { try { presentation.dismiss(); } catch (Exception ignored) {} presentation = null; }
         if (display != null) { display.release(); display = null; }
     }
@@ -338,6 +386,71 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
             c.drawPath(head, fill);
             float off = rel > 180 ? rel - 360 : rel;
             c.drawText("QIBLA " + Math.round(Math.abs(off)) + "° " + (Math.abs(off) <= 3 ? "AHEAD" : off > 0 ? "RIGHT" : "LEFT"), cx, a.top + 60, text);
+        }
+    }
+
+    /** Speed, heading, altitude and the trip numbers, drawn in the lower-left corner of the car map. */
+    static class InfoView extends View {
+        private final Rect area = new Rect();
+        private Location fix;
+        private JSONObject st = new JSONObject();
+        private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG), big = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG), lab = new Paint(Paint.ANTI_ALIAS_FLAG);
+        InfoView(Context c) {
+            super(c);
+            bg.setColor(Color.argb(215, 24, 22, 20));
+            big.setColor(Color.WHITE); big.setTextSize(54); big.setFakeBoldText(true);
+            small.setColor(Color.WHITE); small.setTextSize(28); small.setFakeBoldText(true);
+            lab.setColor(Color.argb(200, 220, 210, 195)); lab.setTextSize(20);
+        }
+        void setArea(Rect r) { area.set(r); postInvalidate(); }
+        void setFix(Location l) { fix = l; postInvalidate(); }
+        void setState(JSONObject s) { st = s; postInvalidate(); }
+        private static final String[] CARD = { "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW" };
+        private String dist(double m, boolean imp) {
+            if (imp) { double mi = m / 1609.344; return mi < 0.2 ? Math.round(m * 3.28084) + " ft" : (mi < 10 ? String.format(java.util.Locale.US, "%.1f", mi) : String.valueOf(Math.round(mi))) + " mi"; }
+            return m < 1000 ? Math.round(m) + " m" : (m < 10000 ? String.format(java.util.Locale.US, "%.1f", m / 1000) : String.valueOf(Math.round(m / 1000))) + " km";
+        }
+        private static String dur(double s) { long m = Math.round(s / 60); return m < 60 ? m + " min" : (m / 60) + " h " + (m % 60) + " min"; }
+        @Override protected void onDraw(@NonNull Canvas c) {
+            Rect a = area.isEmpty() ? new Rect(0, 0, getWidth(), getHeight()) : area;
+            boolean imp = "imperial".equals(st.optString("units"));
+            JSONObject pf = st.optJSONObject("fix");
+            boolean fresh = pf != null && System.currentTimeMillis() - CarState.lastUpdate < 6000;
+            double spd = fresh ? pf.optDouble("speed", -1) : (fix != null && fix.hasSpeed() ? fix.getSpeed() : -1);
+            double head = fresh && !pf.isNull("heading") ? pf.optDouble("heading", -1) : (fix != null && fix.hasBearing() && fix.getSpeed() > 1 ? fix.getBearing() : -1);
+            double alt = fresh && !pf.isNull("alt") ? pf.optDouble("alt", Double.NaN) : (fix != null && fix.hasAltitude() ? fix.getAltitude() : Double.NaN);
+            if (spd < 0 && head < 0 && Double.isNaN(alt)) return;
+            java.util.List<String[]> rows = new java.util.ArrayList<>(); // {label, value, colour}
+            String sp = spd < 0 ? "—" : String.valueOf(Math.round(imp ? spd * 2.23694 : spd * 3.6));
+            rows.add(new String[] { "HEADING", head < 0 ? "—" : Math.round(head) + "° " + CARD[(int) Math.round(head / 22.5) % 16], "" });
+            rows.add(new String[] { "ALTITUDE", Double.isNaN(alt) ? "—" : imp ? Math.round(alt * 3.28084) + " ft" : Math.round(alt) + " m", "" });
+            JSONObject n = st.optJSONObject("nav");
+            if (n != null && n.optBoolean("active")) {
+                rows.add(new String[] { "TO GO", dist(n.optDouble("dist", 0), imp), "" });
+                if (n.has("eta") && !n.isNull("eta")) rows.add(new String[] { "ETA", dur(n.optDouble("eta")), "" });
+                if (n.has("joinLeft") && !n.optBoolean("onTrack")) {
+                    rows.add(new String[] { "BACK TO TRACK", dist(n.optDouble("joinLeft"), imp) + " via tracks", "#ff8ae6" });
+                } else if (n.has("off") && !n.isNull("off")) {
+                    double off = n.optDouble("off");
+                    boolean on = n.optBoolean("onTrack");
+                    rows.add(new String[] { on ? "TRACK" : "STEER " + n.optString("side", "").toUpperCase(java.util.Locale.US), on ? "on track" : ("left".equals(n.optString("side")) ? "◀ " : "") + dist(off, imp) + ("right".equals(n.optString("side")) ? " ▶" : ""), n.optBoolean("offAlert") ? "#ff5a5f" : "" });
+                }
+            }
+            float pad = 18, rowH = 58, w = 300, h = 86 + rows.size() * rowH + pad;
+            float x0 = a.left + 16, y0 = a.bottom - 16 - h;
+            if (y0 < a.top + 8) { y0 = a.top + 8; }
+            c.drawRoundRect(x0, y0, x0 + w, y0 + h, 22, 22, bg);
+            float y = y0 + pad + 50;
+            c.drawText(sp, x0 + pad, y, big);
+            c.drawText(imp ? "mph" : "km/h", x0 + pad + big.measureText(sp) + 10, y, lab);
+            y += 20;
+            for (String[] r : rows) {
+                c.drawText(r[0], x0 + pad, y + 22, lab);
+                small.setColor(r[2].isEmpty() ? Color.WHITE : Color.parseColor(r[2]));
+                c.drawText(r[1], x0 + pad, y + 52, small);
+                y += rowH;
+            }
+            small.setColor(Color.WHITE);
         }
     }
 }

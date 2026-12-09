@@ -18,4 +18,7 @@ public class ThadamSession extends Session {
         });
         return new MapScreen(getCarContext(), renderer);
     }
+    @Override public void onCarConfigurationChanged(@NonNull android.content.res.Configuration c) {
+        if (renderer != null) renderer.onCarConfigurationChanged();
+    }
 }

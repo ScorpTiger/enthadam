@@ -49,6 +49,7 @@ export const get = (store, key) => tx(store, 'readonly', (s) => s.get(key));
 /* ---- settings ---- */
 export const DEFAULTS = {
   units: 'metric',
+  navCompact: false,
   coordFormat: 'dd',
   night: false,
   headingUp: false,
