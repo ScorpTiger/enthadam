@@ -6,6 +6,4 @@ Format:  - What was removed — Why: the reason
 -->
 ## New
 
-- Fixed: Android Auto crashed ("unexpected error" / "isn't responding") as soon as it opened in 1.0.10.
-
 ## Removed

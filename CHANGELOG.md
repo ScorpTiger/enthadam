@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 1.0.11 – 2026-12-10
+### New
+- Fixed: Android Auto crashed ("unexpected error" / "isn't responding") as soon as it opened in 1.0.10.
+
 ## 1.0.10 – 2026-12-09
 ### New
 - The nav card on phones is now about half as tall: the buttons sit in one row at the top and the numbers in two columns.
