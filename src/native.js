@@ -3,7 +3,6 @@ import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { KeepAwake } from '@capacitor-community/keep-awake';
-import { FileTransfer } from '@capacitor/file-transfer';
 import { registerPlugin } from '@capacitor/core';
 
 // En Thadam's own native helpers (android/app/src/main/java/io/github/scorptiger/thadam/ThadamNativePlugin.java).
@@ -97,15 +96,23 @@ export const native = {
     try { const p = await Filesystem.checkPermissions(); if (p.publicStorage === 'granted') return true; const r = await Filesystem.requestPermissions(); return r.publicStorage === 'granted'; } catch { return true; }
   },
 
-  /** Download a file into app cache with progress; returns the native file path. */
-  async download(url, name, onProgress) {
+  /**
+   * Download a big file into app storage. Carries on after a dropped connection; each download reports
+   * only its own progress (onProgress(fraction, bytes)). Returns the file:// address of the result.
+   */
+  async fetchFile(url, path, { headers, size, onProgress } = {}) {
     await this.ensureDownloadPermission();
-    const { uri } = await Filesystem.getUri({ path: name, directory: Directory.Cache });
-    try { await Filesystem.deleteFile({ path: name, directory: Directory.Cache }); } catch { /* none */ }
-    const h = await FileTransfer.addListener('progress', (p) => onProgress?.(p.bytes / (p.contentLength || 1), p.bytes));
-    try { await FileTransfer.downloadFile({ url, path: uri, progress: true, connectTimeout: 30000, readTimeout: 120000 }); }
+    const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache });
+    const id = `dl${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+    const h = await ThadamNative.addListener('dlProgress', (p) => { if (p.id === id) onProgress?.(p.bytes / (p.total > 0 ? p.total : size || 1), p.bytes); });
+    try { await ThadamNative.dlStart({ id, url, path: uri, headers: headers || {}, size: size || 0 }); }
     finally { await h.remove(); }
     return uri;
+  },
+  /** Download a file into app cache with progress; returns the native file path. */
+  async download(url, name, onProgress, size) {
+    try { await Filesystem.deleteFile({ path: name, directory: Directory.Cache }); } catch { /* none */ }
+    return this.fetchFile(url, name, { size, onProgress });
   },
 
   /** Open a file (e.g. the PDF manual) in the device's viewer. */

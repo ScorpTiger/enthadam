@@ -222,8 +222,113 @@ if True:
         gps_on['run'] = False
         sys.exit(0 if all(x['ok'] for x in results) else 1)
 
+    # ---------- Android Auto car map: the 1.0.10 crash path (tile bridge + phone-made style) ----------
+    def car_bridge_png(name, args):
+        r = ev("(async()=>{ try { return await window.Capacitor.Plugins.ThadamNative.carRenderTest(%s); } catch (e) { return {error: String(e)}; } })()" % json.dumps(args)) or {}
+        if r.get('path'):
+            open(f'{OUT}/{name}.png', 'wb').write(subprocess.run(['adb', 'exec-out', 'run-as', PKG, 'cat', r['path']], capture_output=True, timeout=60).stdout)
+        return r
+
+    def png_variety(path):
+        try:
+            from PIL import Image
+            im = Image.open(path).convert('RGB').resize((200, 120))
+            cols = im.getcolors(200 * 120) or []
+            return len(cols)
+        except Exception as e:
+            return f'png error: {e}'
+
+    def app_crash_lines():
+        lc = adb('logcat', '-d', timeout=120)
+        app = [l for l in lc.splitlines() if re.search(r'thadam|AndroidRuntime|FATAL|ANR in|ExceptionInInitializerError|NoClassDefFoundError|En ThadamCar|Mbgl|MapLibre', l)]
+        open(f'{OUT}/car-bridge-logcat.txt', 'w').write('\n'.join(app[-3000:]))
+        bad = [l for l in app if re.search(r'FATAL EXCEPTION|ExceptionInInitializerError|NoClassDefFoundError|ANR in io\.github\.scorptiger\.thadam', l)]
+        return bad
+
+    @step('Android Auto: phone writes the car styles (satellite + hillshade) and starts the tile bridge')
+    def _():
+        r = ev("""(async()=>{ const T = window.__thadam, N = window.Capacitor.Plugins.ThadamNative;
+          const st = await T.native.carStatus(); const has = (st.mapBytes || 0) > 0;
+          await N.carSetStyle({json: JSON.stringify(T.carStyle(st.dir, 'light', has)), name: 'style-light.json'});
+          await N.carSetStyle({json: JSON.stringify(T.carStyle(st.dir, 'dark', has)), name: 'style-dark.json'});
+          window.__carTiles = {asked: 0, sent: 0, layers: {}};
+          const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+          await N.addListener('carTile', async ({id, layer, z, x, y}) => {
+            window.__carTiles.asked++; window.__carTiles.layers[layer] = (window.__carTiles.layers[layer] || 0) + 1;
+            let data = ''; try { const t = await T.tiles.getTile(layer === 'dem' ? 'dem' : 'sat', z, x, y); if (t?.data) { data = b64(t.data); window.__carTiles.sent++; } } catch (e) {}
+            N.carTileReply({id, data});
+          });
+          await N.carTilesReady();
+          return {dir: st.dir, hasMap: has, satSrc: T.carStyle(st.dir, 'light', has).sources.sat.tiles[0]}; })()""")
+        return (bool(r and r.get('satSrc', '').startswith('https://tiles.thadam.invalid/')), r)
+
+    @step('Android Auto: car map opens without crashing and shows satellite through the tile bridge (AlUla)')
+    def _():
+        time.sleep(2)
+        r = car_bridge_png('car-bridge', {'w': 800, 'h': 480, 'lon': 37.917, 'lat': 26.617})
+        tiles = ev("window.__carTiles")
+        var = png_variety(f'{OUT}/car-bridge.png') if r.get('path') else 0
+        bad = app_crash_lines()
+        alive = bool(adb('shell', 'pidof', PKG).strip())
+        r.update({'tiles': tiles, 'colours': var, 'crashLines': bad[:10], 'alive': alive})
+        ok = (not r.get('error')) and 'style ok' in r.get('info', '') and not bad and alive and isinstance(var, int) and var > 400 and (tiles or {}).get('sent', 0) > 0
+        return (ok, r)
+
+    @step('Android Auto: no crash or ANR from the app in logcat')
+    def _():
+        bad = app_crash_lines()
+        return (not bad, bad[:20] or 'clean')
+
+    # ---------- Backup: where it is saved on Android, and whether it survives an uninstall ----------
+    @step('Backup: data backup is saved in Documents/En Thadam on the phone')
+    def _():
+        ev("window.__thadamSheets.backupSheet()"); time.sleep(1)
+        ev("document.querySelector('#sheetBody button[data-a=b]').click()"); time.sleep(4)
+        t = ev("document.getElementById('toast')?.textContent || ''")
+        ls = adb('shell', "ls -la '/sdcard/Documents/En Thadam/'; echo ---; find /sdcard -name 'thadam-backup*' 2>/dev/null")
+        shot('backup-saved')
+        ok = 'thadam-backup-' in ls and 'Documents' in t
+        return (ok, {'toast': t, 'ls': ls[-400:]})
+
+    @step('Backup: the restore button opens the Android file picker')
+    def _():
+        rr = ev("""(()=>{ const b = document.querySelector('#sheetBody button[data-a=r]'); b.scrollIntoView({block:'center'}); const r = b.getBoundingClientRect(); return {x: r.left + r.width/2, y: r.top + r.height/2, dpr: devicePixelRatio}; })()""")
+        time.sleep(1)
+        adb('shell', 'input', 'tap', str(int(rr['x'] * rr['dpr'])), str(int(rr['y'] * rr['dpr']))); time.sleep(5)
+        ui = adb('shell', 'uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml', timeout=60)
+        open(f'{OUT}/backup-picker-ui.xml', 'w').write(ui)
+        top = adb('shell', 'dumpsys', 'activity', 'activities')
+        res = [l.strip() for l in top.splitlines() if 'ResumedActivity' in l or 'topResumedActivity' in l][:3]
+        shot('backup-picker')
+        adb('shell', 'input', 'keyevent', 'BACK'); time.sleep(2)
+        return (any('documentsui' in l.lower() for l in res), res)
+
+    # ---------- Map regions: choose Saudi Arabia with a real finger tap ----------
+    @step('Map regions: the list loads and Saudi Arabia can be chosen with a tap')
+    def _():
+        ev("document.getElementById('sheetClose')?.click()"); time.sleep(1)
+        ev("__thadam.setS('regions', []); __thadam.regionSheet()"); time.sleep(6)
+        body = ev("document.getElementById('sheetBody')?.innerText || ''")
+        rect = ev("""(()=>{ const b = document.querySelector('#sheetBody button[data-a=add][data-id=ksa]'); if (!b) return null; b.scrollIntoView({block:'center'}); const r = b.getBoundingClientRect(); return {x: r.left + r.width/2, y: r.top + r.height/2, dpr: devicePixelRatio, text: b.textContent}; })()""")
+        shot('regions-before')
+        if not rect: return (False, {'body': body[:500]})
+        time.sleep(1)
+        rect = ev("""(()=>{ const r = document.querySelector('#sheetBody button[data-a=add][data-id=ksa]').getBoundingClientRect(); return {x: r.left + r.width/2, y: r.top + r.height/2, dpr: devicePixelRatio}; })()""")
+        adb('shell', 'input', 'tap', str(int(rect['x'] * rect['dpr'])), str(int(rect['y'] * rect['dpr'])))
+        time.sleep(6)
+        st = ev("({regions: __thadam.S.regions, busy: __thadam.state.update.busy, msg: __thadam.state.update.msg, sheet: document.getElementById('sheetBody')?.innerText.slice(0, 600)})")
+        shot('regions-after-tap')
+        ok = 'ksa' in (st.get('regions') or []) and (st.get('busy') or 'Downloading' in (st.get('sheet') or '') or 'Download now' in (st.get('sheet') or ''))
+        return (ok, st)
+
+    @step('Backup: the backup file is still in Documents/En Thadam after uninstalling the app')
+    def _():
+        adb('uninstall', PKG, timeout=180); time.sleep(3)
+        ls = adb('shell', "ls -la '/sdcard/Documents/En Thadam/'")
+        return ('thadam-backup-' in ls, ls[-400:])
+
     if os.environ.get('QUICK') == 'yes':
-        print('QUICK run — stopping after the download checks', flush=True)
+        print('QUICK run — stopping after the download and car checks', flush=True)
         json.dump(results, open(f'{OUT}/results.json', 'w'), indent=1)
         gps_on['run'] = False
         sys.exit(0 if all(x['ok'] for x in results) else 1)

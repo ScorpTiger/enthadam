@@ -41,7 +41,7 @@ jobs:
         with: { python-version: "3.12" }
 
       - name: Test tools
-        run: pip install websocket-client
+        run: pip install websocket-client pillow
 
       - name: Enable KVM
         run: |

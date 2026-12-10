@@ -7,7 +7,6 @@ import { native } from './native.js';
 // the previous one is still there and is used automatically.
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
-import { FileTransfer } from '@capacitor/file-transfer';
 import * as store from './storage.js';
 
 export const KINDS = { map: 'Street & track map', terrain: 'Terrain (3D, hillshade, contours)', satellite: 'Satellite overview (zoom 10)', poi: 'Places & POIs (search)', routing: 'Road directions (turn-by-turn on roads)' };
@@ -129,11 +128,7 @@ export async function download(item, token, onProgress, signal, opts = {}) {
     await Filesystem.mkdir({ path: 'dl', directory: Directory.Cache, recursive: true }).catch(() => {});
     await Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {});
     const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache });
-    const h = await FileTransfer.addListener('progress', (p) => onProgress?.(0.9 * (p.bytes / (p.contentLength || item.size || 1)), p.bytes));
-    try {
-      await native.ensureDownloadPermission();
-      await FileTransfer.downloadFile({ url: item.url, path: uri, progress: true, headers: headers(token, true), connectTimeout: 30000, readTimeout: 120000 });
-    } finally { await h.remove(); }
+    await native.fetchFile(item.url, path, { headers: headers(token, true), size: item.size, onProgress: (f, b) => onProgress?.(0.9 * Math.min(1, f), b) });
     const res = await fetch(Capacitor.convertFileSrc(uri));
     if (!res.ok || !res.body) throw new Error('could not read the downloaded file');
     stream = res.body;
