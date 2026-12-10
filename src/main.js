@@ -570,7 +570,8 @@ function onAttitude(a) {
   $('tiltRoll').innerHTML = gaugeSVG(a.roll, 'rear', S.rollWarn);
   const bad = (a.pitch != null && Math.abs(a.pitch) >= S.pitchWarn) || (a.roll != null && Math.abs(a.roll) >= S.rollWarn);
   $('tilt').classList.toggle('warn', bad);
-  if (bad && Date.now() - lastTiltBeep > 4000) { lastTiltBeep = Date.now(); beep(1, 1200); }
+  // The warning sound belongs to the gauges: gauges off (or the sound turned off) means no beep.
+  if (bad && S.showTilt && S.tiltBeep !== false && Date.now() - lastTiltBeep > 4000) { lastTiltBeep = Date.now(); beep(1, 1200); }
 }
 function tiltSheet() {
   const avail = attitude.available;
@@ -580,12 +581,14 @@ function tiltSheet() {
     <p class="note">${attitude.cal?.auto ? 'Level was set automatically when En Thadam started. ' : ''}Park on level ground and press <b>Calibrate</b> so the unit’s mounting angle reads as 0°. Works with the screen upright, tilted or flat.</p>
     <div class="btns" style="margin-bottom:14px"><button class="primary" data-a="cal">Level now (set 0°)</button><button class="btn" data-a="calreset">Reset calibration</button><button class="btn" data-a="toggle">${S.showTilt ? 'Hide' : 'Show'} gauges on map</button></div>
     <div class="field"><label>Pitch warning</label>${segHtml('pitchWarn', [[20, '20°'], [25, '25°'], [30, '30°'], [35, '35°'], [40, '40°']])}</div>
-    <div class="field"><label>Roll warning</label>${segHtml('rollWarn', [[15, '15°'], [20, '20°'], [25, '25°'], [30, '30°'], [35, '35°']])}</div>`, {
+    <div class="field"><label>Roll warning</label>${segHtml('rollWarn', [[15, '15°'], [20, '20°'], [25, '25°'], [30, '30°'], [35, '35°']])}</div>
+    <label class="toggle"><span><b>Warning beep</b> when the tilt passes the limit${S.showTilt ? '' : ' (off while the gauges are hidden)'}</span><input type="checkbox" id="sTiltBeep" ${S.tiltBeep !== false ? 'checked' : ''}></label>`, {
     calreset: () => { attitude.setCalibration(null); S.tiltCal = null; store.saveSetting('tiltCal', null); act.log('data', 'pitch/roll calibration reset'); toast('Calibration cleared — En Thadam levels itself again in a moment. Park level, then tap Level now for the most accurate zero.', 6000); setTimeout(tiltSheet, 1500); },
     cal: () => { if (!attitude.available) return toast('No motion sensor readings yet'); S.tiltCal = attitude.calibrate(); store.saveSetting('tiltCal', S.tiltCal); toast('Level set — this mounting now reads 0°'); tiltSheet(); },
     toggle: () => { setS('showTilt', !S.showTilt); $('tilt').hidden = !S.showTilt; tiltSheet(); },
     set: (id) => { const [k, v] = id.split(':'); setS(k, +v); tiltSheet(); },
   });
+  $('sTiltBeep').onchange = (e) => setS('tiltBeep', e.target.checked);
 }
 
 /* ---- alerts: speed, fuel, waypoint proximity, sunset ---- */

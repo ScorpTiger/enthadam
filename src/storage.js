@@ -85,6 +85,7 @@ export const DEFAULTS = {
   tiltCal: null,
   sunsetWarn: true,
   showTilt: true,
+  tiltBeep: true,
   trackFocus: false, focusZoom: 18, milestones: null, landmarksSeen: [], starNight: null,
   showFuelRing: true,
   continueTripId: null,

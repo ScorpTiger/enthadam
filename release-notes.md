@@ -6,4 +6,6 @@ Format:  - What was removed — Why: the reason
 -->
 ## New
 
+- Fixed: the pitch & roll warning beep kept sounding after the gauges were turned off. Hiding the gauges now silences it, and Pitch & roll has its own "Warning beep" switch.
+
 ## Removed
