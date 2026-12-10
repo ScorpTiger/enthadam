@@ -9,6 +9,7 @@ const pmLayers = (...a) => basemapLayers(...a).filter((l) => !l.id.startsWith('b
 import mlcontour from 'maplibre-contour';
 import './style.css';
 import * as store from './storage.js';
+import { Filesystem, Directory } from '@capacitor/filesystem';
 import * as tiles from './tiles.js';
 import * as packs from './packs.js';
 import * as remote from './remote.js';
@@ -2176,6 +2177,22 @@ async function regionSheet() {
   });
 }
 
+/** Copy an installed map file out of app storage into a plain file the car map can open. */
+async function copyForCar(name, onProgress) {
+  const f = await store.getMapFile(name);
+  if (!f) throw new Error('map file not found');
+  const path = 'car-map.pmtiles', CH = 8 * 1024 * 1024;
+  await Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {});
+  const total = f.size;
+  const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  for (let at = 0; at < total; at += CH) {
+    const buf = new Uint8Array(await f.slice(at, Math.min(total, at + CH)).arrayBuffer());
+    if (at === 0) await Filesystem.writeFile({ path, directory: Directory.Cache, data: b64(buf) });
+    else await Filesystem.appendFile({ path, directory: Directory.Cache, data: b64(buf) });
+    onProgress?.(Math.min(1, (at + CH) / total));
+  }
+  return (await Filesystem.getUri({ path, directory: Directory.Cache })).uri;
+}
 async function carSheet() {
   const info = native.isNative ? await native.carStatus() : null;
   const carReg = (pickByPosition(state.regionMaps) ? packs.regionOfKey(packs.keyOfFile(pickByPosition(state.regionMaps).name, 'vector')) : null) || S.carRegion || 'ksa';
@@ -2185,7 +2202,8 @@ async function carSheet() {
     <p>En Thadam can run on a car screen through <b>Android Auto</b>: your phone draws En Thadam’s own offline map on the car display, with your position, the trip you are recording, your route and turn card, waypoints, convoy cars and a 3D <b>Qibla</b> button.</p>
     ${!info ? '<p class="warnbox">Android Auto works with the En Thadam app on an Android phone.</p>' : `
     <p class="sosbox" style="border-color:var(--line)">Car connected now: <b>${info.connected ? 'yes' : 'no'}</b><br>Street map for the car: <b>${have ? gb(info.mapBytes) : 'not prepared'}</b></p>
-    <div class="btns">${have ? '<button class="btn danger" data-a="rm">Remove car map</button>' : `<button class="primary" data-a="prep">⬇ Prepare the car map${mapItem ? ` (${gb(mapItem.size)})` : ''}</button>`}</div>
+    <div class="btns">${have ? '<button class="btn danger" data-a="rm">Remove car map</button>' : `<button class="primary" data-a="prep">⬇ Prepare the car map${(state.regionMaps || []).some((m) => packs.regionOfKey(packs.keyOfFile(m.name, 'vector')) === carReg) ? ' (from the map on this phone)' : mapItem ? ` (${gb(mapItem.size)})` : ''}</button>`}</div>
+    <p class="note" id="carProg"></p>
     <label class="toggle"><span>Keep the car map up to date with monthly map updates</span><input type="checkbox" id="carKeep" ${S.carMap ? 'checked' : ''}></label>`}
     <h3>First-time setup on the phone</h3>
     <ol class="note"><li>Prepare the car map here (a separate copy of the street map, because the car screen is drawn by Android, not by this app window).</li>
@@ -2194,9 +2212,20 @@ async function carSheet() {
     prep: async () => {
       if (!mapItem) { toast('Check for map updates first (Maps → Updates & files), then try again', 6000); return; }
       setS('carMap', true); setS('carRegion', carReg);
+      const prog = (t) => { setUpdateMsg(t); const b = $('carProg'); if (b) b.textContent = t; };
+      // The region's street map is already on the phone: copy it for the car (no second big download).
+      const local = (state.regionMaps || []).find((m) => packs.regionOfKey(packs.keyOfFile(m.name, 'vector')) === carReg);
+      if (local) {
+        try {
+          const uri = await copyForCar(local.name, (f) => prog(`Copying the car map: ${Math.round(f * 100)}%`));
+          await native.carAdoptMap(uri); prog('');
+          carInfo = null; carStyleSent = null; act.log('update', 'Android Auto map prepared from the region map');
+          toast('Car map ready — connect Android Auto and open En Thadam', 6000); return carSheet();
+        } catch (e) { act.log('update', 'car map copy failed — downloading instead', { err: String(e?.message || e) }); }
+      }
       try {
         toast('Downloading the car map…', 4000);
-        const uri = await native.download(mapItem.url, 'car-map.pmtiles', (p) => setUpdateMsg(`Car map: ${Math.round(p * 100)}%`));
+        const uri = await native.download(mapItem.url, 'car-map.pmtiles', (p) => { setUpdateMsg(`Car map: ${Math.round(p * 100)}%`); const b = $('carProg'); if (b) b.textContent = `Downloading the car map: ${Math.round(p * 100)}%`; }, mapItem.size);
         await native.carAdoptMap(uri); setUpdateMsg('');
         carInfo = null; carStyleSent = null; act.log('update', 'Android Auto map prepared');
         toast('Car map ready — connect Android Auto and open En Thadam', 6000); carSheet();

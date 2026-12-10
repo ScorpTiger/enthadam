@@ -249,6 +249,32 @@ public class ThadamNativePlugin extends Plugin {
         catch (Exception e) { call.reject(e.getMessage()); }
     }
 
+    /** Download a big file to app storage, carrying on after a dropped connection (see Downloader). */
+    @PluginMethod
+    public void dlStart(PluginCall call) {
+        final String id = call.getString("id", "dl"), url = call.getString("url");
+        String path = call.getString("path", "");
+        if (url == null || path.isEmpty()) { call.reject("url and path needed"); return; }
+        if (path.startsWith("file://")) path = android.net.Uri.parse(path).getPath();
+        final java.io.File out = new java.io.File(path);
+        final java.util.Map<String, String> hdr = new java.util.HashMap<>();
+        JSObject h = call.getObject("headers");
+        if (h != null) { java.util.Iterator<String> it = h.keys(); while (it.hasNext()) { String k = it.next(); hdr.put(k, h.optString(k)); } }
+        final long expected = call.getLong("size", 0L) == null ? 0 : call.getLong("size", 0L);
+        new Thread(() -> {
+            try {
+                long n = Downloader.run(getContext(), id, url, out, hdr, expected, (bytes, total) -> {
+                    JSObject ev = new JSObject(); ev.put("id", id); ev.put("bytes", bytes); ev.put("total", total);
+                    notifyListeners("dlProgress", ev);
+                });
+                JSObject r = new JSObject(); r.put("bytes", n); r.put("path", out.getAbsolutePath()); call.resolve(r);
+            } catch (Exception e) { call.reject(e.getMessage() == null ? "download failed" : e.getMessage()); }
+        }, "download-" + id).start();
+    }
+
+    @PluginMethod
+    public void dlCancel(PluginCall call) { Downloader.cancelled.put(call.getString("id", ""), true); call.resolve(); }
+
     /** The phone app answers the car map's imagery and terrain requests (see CarTiles). */
     @PluginMethod
     public void carTilesReady(PluginCall call) {
