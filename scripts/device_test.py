@@ -285,14 +285,18 @@ if True:
         ev("window.__thadamSheets.backupSheet()"); time.sleep(1)
         ev("document.querySelector('#sheetBody button[data-a=b]').click()"); time.sleep(4)
         t = ev("document.getElementById('toast')?.textContent || ''")
-        ls = adb('shell', 'ls', '-la', '/sdcard/Documents/En Thadam/')
+        ls = adb('shell', "ls -la '/sdcard/Documents/En Thadam/'; echo ---; find /sdcard -name 'thadam-backup*' 2>/dev/null")
         shot('backup-saved')
         ok = 'thadam-backup-' in ls and 'Documents' in t
         return (ok, {'toast': t, 'ls': ls[-400:]})
 
     @step('Backup: the restore button opens the Android file picker')
     def _():
-        ev("document.querySelector('#sheetBody button[data-a=r]').click()"); time.sleep(4)
+        rr = ev("""(()=>{ const b = document.querySelector('#sheetBody button[data-a=r]'); b.scrollIntoView({block:'center'}); const r = b.getBoundingClientRect(); return {x: r.left + r.width/2, y: r.top + r.height/2, dpr: devicePixelRatio}; })()""")
+        time.sleep(1)
+        adb('shell', 'input', 'tap', str(int(rr['x'] * rr['dpr'])), str(int(rr['y'] * rr['dpr']))); time.sleep(5)
+        ui = adb('shell', 'uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml', timeout=60)
+        open(f'{OUT}/backup-picker-ui.xml', 'w').write(ui)
         top = adb('shell', 'dumpsys', 'activity', 'activities')
         res = [l.strip() for l in top.splitlines() if 'ResumedActivity' in l or 'topResumedActivity' in l][:3]
         shot('backup-picker')
@@ -320,7 +324,7 @@ if True:
     @step('Backup: the backup file is still in Documents/En Thadam after uninstalling the app')
     def _():
         adb('uninstall', PKG, timeout=180); time.sleep(3)
-        ls = adb('shell', 'ls', '-la', '/sdcard/Documents/En Thadam/')
+        ls = adb('shell', "ls -la '/sdcard/Documents/En Thadam/'")
         return ('thadam-backup-' in ls, ls[-400:])
 
     if os.environ.get('QUICK') == 'yes':
