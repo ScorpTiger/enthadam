@@ -87,7 +87,6 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
 
     public CarMapRenderer(CarContext c) {
         ctx = c; main = c.getMainExecutor(); carCtx = c;
-        CarTiles.install();
         c.getCarService(AppManager.class).setSurfaceCallback(this);
         CarState.add(this);
         startLocation();
@@ -95,7 +94,6 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     /** Off-car use (self-test): draw into any surface. */
     public CarMapRenderer(Context c, Location at) {
         ctx = c; main = c.getMainExecutor(); last = at;
-        CarTiles.install();
         CarState.add(this);
     }
 
@@ -158,6 +156,8 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
         display = dm.createVirtualDisplay("En ThadamCarMap", w, h, dpi, surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY);
         presentation = new Presentation(ctx, display.getDisplay());
         MapLibre.getInstance(presentation.getContext());
+        // Only after MapLibre is set up: its network code reads the app's details when first used.
+        CarTiles.install();
         // Texture mode: the map is part of the view tree, so the night-vision colour filter can cover it too.
         mapView = new MapView(presentation.getContext(), new MapLibreMapOptions().textureMode(true).attributionEnabled(false).logoEnabled(false).compassEnabled(false));
         qiblaView = new QiblaView(presentation.getContext());

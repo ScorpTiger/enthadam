@@ -53,7 +53,7 @@ public final class CarTiles {
         pending.put(id, s);
         try {
             e.emit(id, layer, z, x, y);
-            if (!s.done.await(10, TimeUnit.SECONDS)) { pending.remove(id); return null; }
+            if (!s.done.await(6, TimeUnit.SECONDS)) { pending.remove(id); return null; }
             return s.data;
         } catch (Exception ex) { pending.remove(id); return null; }
     }
@@ -64,7 +64,9 @@ public final class CarTiles {
         if (installed) return;
         installed = true;
         try {
-            OkHttpClient client = new OkHttpClient.Builder().addInterceptor(chain -> {
+            okhttp3.Dispatcher dispatcher = new okhttp3.Dispatcher();
+            dispatcher.setMaxRequestsPerHost(20); // as MapLibre's own client
+            OkHttpClient client = new OkHttpClient.Builder().dispatcher(dispatcher).addInterceptor(chain -> {
                 Request req = chain.request();
                 HttpUrl u = req.url();
                 if (!HOST.equals(u.host())) return chain.proceed(req);
