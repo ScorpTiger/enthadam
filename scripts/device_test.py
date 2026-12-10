@@ -279,6 +279,50 @@ if True:
         bad = app_crash_lines()
         return (not bad, bad[:20] or 'clean')
 
+    # ---------- Backup: where it is saved on Android, and whether it survives an uninstall ----------
+    @step('Backup: data backup is saved in Documents/En Thadam on the phone')
+    def _():
+        ev("window.__thadamSheets.backupSheet()"); time.sleep(1)
+        ev("document.querySelector('#sheetBody button[data-a=b]').click()"); time.sleep(4)
+        t = ev("document.getElementById('toast')?.textContent || ''")
+        ls = adb('shell', 'ls', '-la', '/sdcard/Documents/En Thadam/')
+        shot('backup-saved')
+        ok = 'thadam-backup-' in ls and 'Documents' in t
+        return (ok, {'toast': t, 'ls': ls[-400:]})
+
+    @step('Backup: the restore button opens the Android file picker')
+    def _():
+        ev("document.querySelector('#sheetBody button[data-a=r]').click()"); time.sleep(4)
+        top = adb('shell', 'dumpsys', 'activity', 'activities')
+        res = [l.strip() for l in top.splitlines() if 'ResumedActivity' in l or 'topResumedActivity' in l][:3]
+        shot('backup-picker')
+        adb('shell', 'input', 'keyevent', 'BACK'); time.sleep(2)
+        return (any('documentsui' in l.lower() for l in res), res)
+
+    # ---------- Map regions: choose Saudi Arabia with a real finger tap ----------
+    @step('Map regions: the list loads and Saudi Arabia can be chosen with a tap')
+    def _():
+        ev("document.getElementById('sheetClose')?.click()"); time.sleep(1)
+        ev("__thadam.setS('regions', []); __thadam.regionSheet()"); time.sleep(6)
+        body = ev("document.getElementById('sheetBody')?.innerText || ''")
+        rect = ev("""(()=>{ const b = document.querySelector('#sheetBody button[data-a=add][data-id=ksa]'); if (!b) return null; b.scrollIntoView({block:'center'}); const r = b.getBoundingClientRect(); return {x: r.left + r.width/2, y: r.top + r.height/2, dpr: devicePixelRatio, text: b.textContent}; })()""")
+        shot('regions-before')
+        if not rect: return (False, {'body': body[:500]})
+        time.sleep(1)
+        rect = ev("""(()=>{ const r = document.querySelector('#sheetBody button[data-a=add][data-id=ksa]').getBoundingClientRect(); return {x: r.left + r.width/2, y: r.top + r.height/2, dpr: devicePixelRatio}; })()""")
+        adb('shell', 'input', 'tap', str(int(rect['x'] * rect['dpr'])), str(int(rect['y'] * rect['dpr'])))
+        time.sleep(6)
+        st = ev("({regions: __thadam.S.regions, busy: __thadam.state.update.busy, msg: __thadam.state.update.msg, sheet: document.getElementById('sheetBody')?.innerText.slice(0, 600)})")
+        shot('regions-after-tap')
+        ok = 'ksa' in (st.get('regions') or []) and (st.get('busy') or 'Downloading' in (st.get('sheet') or '') or 'Download now' in (st.get('sheet') or ''))
+        return (ok, st)
+
+    @step('Backup: the backup file is still in Documents/En Thadam after uninstalling the app')
+    def _():
+        adb('uninstall', PKG, timeout=180); time.sleep(3)
+        ls = adb('shell', 'ls', '-la', '/sdcard/Documents/En Thadam/')
+        return ('thadam-backup-' in ls, ls[-400:])
+
     if os.environ.get('QUICK') == 'yes':
         print('QUICK run — stopping after the download and car checks', flush=True)
         json.dump(results, open(f'{OUT}/results.json', 'w'), indent=1)
