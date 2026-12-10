@@ -1,0 +1,80 @@
+[
+ {
+  "test": "App starts natively (Capacitor, engine check)",
+  "ok": true,
+  "detail": "{'native': True, 'engine': True, 'ua': 'Chrome/113.0.5672.136', 'opfs': True, 'repo': 'ScorpTiger/enthadam'}",
+  "t": 21
+ },
+ {
+  "test": "v4: native helpers \u2014 app version/signing, voice engine, phone layout",
+  "ok": true,
+  "detail": "{'appInfo': {'versionName': '1.0.8', 'versionCode': 8, 'certSha256': '5aa24c09f297edeb0ae469abc51dde1ffa17e8346f8ec97a24530121baaffab1'}, 'voice': {'languageOk': True}, 'recordingOnStart': False}",
+  "t": 25
+ },
+ {
+  "test": "Downloads: two packs at once (places 3.5 MB + road directions 68 MB) \u2014 right sizes, progress never mixed",
+  "ok": true,
+  "detail": "{'poi': {'ok': True, 'bytes': 3473991, 'want': 3473991, 's': 1.741}, 'routing': {'ok': True, 'bytes': 68485103, 'want': 68485103, 's': 22.166}, 'evPoi': {'events': 5, 'mono': True, 'last': 3473991}, 'evRt': {'events': 49, 'mono': True, 'last': 68485103}, 'maxPoi': 3473991}",
+  "t": 52
+ },
+ {
+  "test": "Downloads: network cut for 25 s at ~20 MB \u2014 download carries on and finishes with the right size",
+  "ok": true,
+  "detail": "{'cutAtMB': 20.4, 'bytesDuringCutMB': 21.2, 'result': {'ok': True, 'bytes': 68485103, 's': 54.997}, 'monotonic': True, 'restartedAtZero': False, 'events': 58}",
+  "t": 108
+ },
+ {
+  "test": "Car map: install a small region map (Qatar) through the app, then copy it for the car \u2014 sizes match",
+  "ok": true,
+  "detail": "{'file': 'qa-map-20261208.pmtiles', 'src': 28203844, 'want': 28203844, 'dlS': 8.372, 'copyS': 3.785, 'adopted': 28203844, 'carMapBytes': 28203844, 'lastProgress': 90}",
+  "t": 120
+ },
+ {
+  "test": "Downloads: no crash or ANR from the app in logcat",
+  "ok": true,
+  "detail": "{'bad': [], 'pid': '3578'}",
+  "t": 120
+ },
+ {
+  "test": "Android Auto: phone writes the car styles (satellite + hillshade) and starts the tile bridge",
+  "ok": true,
+  "detail": "{'dir': '/data/user/0/io.github.scorptiger.thadam/files/car', 'hasMap': True, 'satSrc': 'https://tiles.thadam.invalid/sat/{z}/{x}/{y}'}",
+  "t": 120
+ },
+ {
+  "test": "Android Auto: car map opens without crashing and shows satellite through the tile bridge (AlUla)",
+  "ok": true,
+  "detail": "{'waitMs': 3116, 'info': 'style ok, layers=55, labels=0, font=76044, zoom=12.131341452062285, loaded=true, idle=1', 'path': '/data/user/0/io.github.scorptiger.thadam/cache/car-test.png', 'tiles': {'asked': 56, 'sent': 56, 'layers': {'dem': 21, 'sat': 35}}, 'colours': 16782, 'crashLines': [], 'alive': True}",
+  "t": 133
+ },
+ {
+  "test": "Android Auto: no crash or ANR from the app in logcat",
+  "ok": true,
+  "detail": "clean",
+  "t": 133
+ },
+ {
+  "test": "Backup: data backup is saved in Documents/En Thadam on the phone",
+  "ok": true,
+  "detail": "{'toast': 'Backup saved: Documents/En Thadam/thadam-backup-2026-12-10.json (on the phone, survives an uninstall)', 'ls': 'total 8\\n-rw-rw---- 1 u0_a175 media_rw 1878 2026-12-10 21:38 thadam-backup-2026-12-10.json\\n---'}",
+  "t": 139
+ },
+ {
+  "test": "Backup: the restore button opens the Android file picker",
+  "ok": true,
+  "detail": "['topResumedActivity=ActivityRecord{8c37c3 u0 com.google.android.documentsui/com.android.documentsui.picker.PickActivity t8}', 'ResumedActivity: ActivityRecord{8c37c3 u0 com.google.android.documentsui/com.android.documentsui.picker.PickActivity t8}']",
+  "t": 150
+ },
+ {
+  "test": "Map regions: the list loads and Saudi Arabia can be chosen with a tap",
+  "ok": true,
+  "detail": "{'regions': ['ksa'], 'busy': True, 'msg': 'Updating Terrain (3D, hillshade, contours): 4%', 'sheet': 'Download the regions where you drive or hike. Each one holds the street & track map, terrain, a satellite overview and road directions, and is updated monthly. En Thadam switches to the right region by itself as you move.\\n\\nUpdating Terrain (3D, hillshade, contours): 4%\\n\\nSaudi Arabia\\nSaudi Arabia \u00b7 you are here\\nDownloading\u2026\\nRemove\\nAustralia 7 regions\\nIndia 6 regions\\nQatar\\nUnited Arab Emirates\\nUnited States 51 regions\\n\\nOther countries can be added on request. Outside these regions ",
+  "t": 166
+ },
+ {
+  "test": "Backup: the backup file is still in Documents/En Thadam after uninstalling the app",
+  "ok": true,
+  "detail": "total 8\n-rw-rw---- 1 u0_a175 media_rw 1878 2026-12-10 21:38 thadam-backup-2026-12-10.json",
+  "t": 169
+ }
+]

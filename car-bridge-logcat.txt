@@ -1,0 +1,370 @@
+12-10 21:36:37.887   520   809 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10192, mPackageName='io.github.scorptiger.thadam, mAppProcessToken='null'}
+12-10 21:36:38.078  3513  3513 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-10 21:36:38.083  3513  3513 I AndroidRuntime: Using default boot image
+12-10 21:36:38.083  3513  3513 I AndroidRuntime: Leaving lock profiling enabled
+12-10 21:36:38.261  3513  3513 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-10 21:36:38.261  3513  3513 W Monkey  : args: [-p, io.github.scorptiger.thadam, -c, android.intent.category.LAUNCHER, 1]
+12-10 21:36:38.261  3513  3513 W Monkey  :  arg: "io.github.scorptiger.thadam"
+12-10 21:36:38.261  3513  3513 W Monkey  : data="io.github.scorptiger.thadam"
+12-10 21:36:38.351   520  2834 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=io.github.scorptiger.thadam/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-10 21:36:38.369   520  2124 D CoreBackPreview: Window{76b3aae u0 Splash Screen io.github.scorptiger.thadam}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ab453ba, mPriority=0, mIsAnimationCallback=false}
+12-10 21:36:38.379   520   550 I ActivityManager: Start proc 3578:io.github.scorptiger.thadam/u0a192 for next-top-activity {io.github.scorptiger.thadam/io.github.scorptiger.thadam.MainActivity}
+12-10 21:36:38.384  3513  3513 I AndroidRuntime: VM exiting with result code 0.
+12-10 21:36:38.464   520  2834 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{8e664d7 com.google.android.gm/10144} BLOCKED
+12-10 21:36:38.651  1051  1051 D CarrierSvcBindHelper: onPackageAdded: io.github.scorptiger.thadam
+12-10 21:36:38.710  1051  1323 D ImsResolver: maybeAddedImsService, packageName: io.github.scorptiger.thadam
+12-10 21:36:38.807  1051  1051 D CarrierSvcBindHelper: onPackageModified: io.github.scorptiger.thadam
+12-10 21:36:38.824  1051  1323 D ImsResolver: maybeAddedImsService, packageName: io.github.scorptiger.thadam
+12-10 21:36:38.936  3578  3578 I orptiger.thadam: Late-enabling -Xcheck:jni
+12-10 21:36:38.947  3578  3578 I orptiger.thadam: Using CollectorTypeCC GC.
+12-10 21:36:38.948  3578  3578 W orptiger.thadam: Unexpected CPU variant for x86: x86_64.
+12-10 21:36:38.948  3578  3578 W orptiger.thadam: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-10 21:36:39.126   520   539 V WindowManager:     info={id=6 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CHANGE f=TRANSLUCENT|FLAG_IS_SYSTEM_WINDOW p=WCT{RemoteToken{8ee2a4d Display{#0 state=ON size=1280x720 ROTATION_0}}} leash=Surface(name=WindowToken{df5d4de type=2000 android.os.BinderProxy@c203f60})/@0x1ca9a9b sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 1280, 720) d=0},{WCT{RemoteToken{2d9a902 Task{1965380 #8 type=standard A=10192:io.github.scorptiger.thadam}}} m=OPEN f=MOVE_TO_TOP p=WCT{RemoteToken{1b7c213 DefaultTaskDisplayArea@233378115}} leash=Surface(name=Task=8)/@0x155eeaa sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{WCT{RemoteToken{6119c50 Task{8b2724a #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER p=WCT{RemoteToken{1b7c213 DefaultTaskDisplayArea@233378115}} leash=Surface(name=Task=1)/@0x8318404 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 1280, 720) d=0},{WCT{RemoteToken{1b7c213 DefaultTaskDisplayArea@233378115}} m=CHANGE f=SHOW_WALLPAPER p=WCT{RemoteToken{8ee2a4d Display{#0 state=ON size=1280x720 ROTATION_0}}} leash=Surface(name=DefaultTaskDisplayArea)/@0xb146817 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 1280, 720) d=0},{null m=CHANGE f=IS_WALLPAPER p=WCT{RemoteToken{8ee2a4d Display{#0 state=ON size=1280x720 ROTATION_0}}} leash=Surface(name=WallpaperWindowToken{dd313d1 token=android.os.Binder@6a75755})/@0xf6b80be sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 1280, 720) d=0},{WCT{RemoteToken{8ee2a4d Display{#0 state=ON size=1280x720 ROTATION_0}}} m=CHANGE f=SHOW_WALLPAPER|IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0xaf2106 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 1280, 720) d=0}]}
+12-10 21:36:39.175  3578  3578 W ziparchive: Unable to open '/data/app/~~qMyINZnmQpBQgDtLfmER6w==/io.github.scorptiger.thadam-6MjXi0_zzkOuHVEBQ_AqOA==/base.dm': No such file or directory
+12-10 21:36:39.175  3578  3578 W ziparchive: Unable to open '/data/app/~~qMyINZnmQpBQgDtLfmER6w==/io.github.scorptiger.thadam-6MjXi0_zzkOuHVEBQ_AqOA==/base.dm': No such file or directory
+12-10 21:36:39.452  1094  1134 I Launcher.IconCache: Database bulk icon loading failed, using fallback bulk icon loading for: ComponentInfo{io.github.scorptiger.thadam/io.github.scorptiger.thadam.MainActivity}
+12-10 21:36:39.484  3578  3578 D nativeloader: Configuring clns-6 for other apk /data/app/~~qMyINZnmQpBQgDtLfmER6w==/io.github.scorptiger.thadam-6MjXi0_zzkOuHVEBQ_AqOA==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~qMyINZnmQpBQgDtLfmER6w==/io.github.scorptiger.thadam-6MjXi0_zzkOuHVEBQ_AqOA==/lib/x86_64:/data/app/~~qMyINZnmQpBQgDtLfmER6w==/io.github.scorptiger.thadam-6MjXi0_zzkOuHVEBQ_AqOA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.scorptiger.thadam
+12-10 21:36:39.520  3578  3578 V GraphicsEnvironment: ANGLE GameManagerService for io.github.scorptiger.thadam: false
+12-10 21:36:39.520  3578  3578 V GraphicsEnvironment: io.github.scorptiger.thadam is not listed in per-application setting
+12-10 21:36:39.926  3578  3578 W orptiger.thadam: Accessing hidden method Landroid/view/ViewGroup;->makeOptionalFitsSystemWindows()V (unsupported, reflection, allowed)
+12-10 21:36:39.964  3578  3578 W orptiger.thadam: Entry not found
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{6e7f30d com.android.cts.priv.ctsshim/10178} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{5dea2c2 com.google.android.youtube/10139} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{96e98d3 com.android.internal.display.cutout.emulation.corner/10025} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{cd98c10 com.android.internal.display.cutout.emulation.double/10048} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{5adb309 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{978290e com.google.android.onetimeinitializer/10126} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{37fef2f com.google.android.ext.shared/10101} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{5b3593c com.android.internal.systemui.navbar.gestural_wide_back/10007} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{2f576c5 com.android.virtualmachine.res/10170} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{e11c81a com.google.android.federatedcompute/10188} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{6a64f4b com.android.managedprovisioning.auto_generated_rro_product__/10024} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{ffacd28 com.android.carrierconfig.auto_generated_rro_vendor__/10078} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{d3bba41 com.android.systemui.emulation.pixel_3_xl/10034} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{4744be6 com.android.systemui.emulation.pixel_4_xl/10059} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{e889527 com.android.systemui.emulation.pixel_fold/10009} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{c393d4 com.android.simappdialog.auto_generated_rro_product__/10030} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{448b97d com.android.htmlviewer/10115} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{f294072 com.google.android.health.connect.backuprestore/10181} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{5f5cc3 com.android.systemui.auto_generated_rro_product__/10031} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{8b01940 com.google.android.apps.messaging/10130} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{22c7079 com.google.android.soundpicker/10137} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{dc6f1be com.google.android.marvin.talkbackoverlay/10077} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{251021f com.google.android.configupdater/10129} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{e1d896c com.android.internal.emulation.pixel_3a_xl/10044} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{7fa9b35 com.android.internal.emulation.pixel_6_pro/10018} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{fc6bca com.android.internal.emulation.pixel_7_pro/10004} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{c8da13b com.android.internal.emulation.pixel_8_pro/10058} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{e0fd058 com.android.internal.emulation.pixel_3a/10053} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{a46b5b1 com.android.internal.emulation.pixel_4a/10011} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{35d7a96 com.android.internal.emulation.pixel_6a/10023} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{2b1617 com.android.internal.emulation.pixel_7a/10033} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{fdd9a04 com.google.android.overlay.googlewebview/10049} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{95ffbed com.google.android.hotspot2.osulogin/10173} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{2eeaa22 com.android.simappdialog/10112} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{fc0fcb3 com.android.internal.display.cutout.emulation.hole/10073} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{79c5270 com.android.internal.display.cutout.emulation.tall/10065} BLOCKED
+12-10 21:36:39.968   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{14d69e9 com.android.internal.systemui.navbar.threebutton/10068} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{771466e com.android.camera2/10147} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{5c4b10f com.android.systemui.auto_generated_rro_vendor__/10076} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{34c259c com.google.android.deskclock/10152} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{d89bba5 com.android.internal.systemui.navbar.twobutton/10020} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{16f5b7a com.google.android.as/10125} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{4a54f2b com.google.android.gm/10144} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{ec3ff88 com.android.internal.systemui.navbar.gestural_extra_wide_back/10045} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{c7f6d21 com.android.systemui.emulation.pixel_3/10015} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{e07b546 com.android.systemui.emulation.pixel_4/10037} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{ca7b307 com.android.systemui.emulation.pixel_5/10071} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{a5d8c34 com.android.systemui.emulation.pixel_6/10074} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{ec4ba5d com.android.systemui.emulation.pixel_7/10072} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{b79dfd2 com.android.systemui.emulation.pixel_8/10070} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{38278a3 com.android.nfc.auto_generated_rro_product__/10027} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{6137a0 com.android.printspooler/10104} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{e179f59 com.android.emergency.auto_generated_rro_product__/10041} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{a72271e com.google.android.connectivity.resources.goldfish.overlay/10079} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{9b9fbff com.android.dreams.basic/10103} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{5322dcc com.google.android.networkstack.tethering.emulator/10022} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{819d815 com.android.providers.settings.auto_generated_rro_product__/10002} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{815972a com.google.android.as.oss/10122} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{9bc591b com.android.traceur.auto_generated_rro_product__/10005} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{e3a5ab8 com.google.android.devicelockcontroller/10184} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{8cce091 com.google.android.dialer/10128} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{ccdfbf6 com.android.internal.emulation.pixel_3/10046} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{cbd6bf7 com.android.internal.emulation.pixel_4/10060} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{b966a64 com.android.internal.emulation.pixel_5/10012} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{cdf4cd com.android.internal.emulation.pixel_6/10038} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{bd5e182 com.android.internal.emulation.pixel_7/10067} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{152d093 com.android.internal.emulation.pixel_8/10039} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{81c8d0 com.google.android.captiveportallogin/10113} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{35210c9 com.android.musicfx/10088} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{f2eb32f com.google.android.apps.maps/10155} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{f8493ce com.google.android.modulemetadata/10146} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{fcfe2ef com.google.android.markup/10135} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{682a1fc com.android.providers.settings.auto_generated_rro_vendor__/10080} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{7e1f085 com.google.android.rkpdapp/10174} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{e5a1eda com.google.android.contacts/10154} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{861bf0b com.android.server.telecom.auto_generated_rro_product__/10032} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{755e1e8 com.google.android.overlay.googleconfig/10055} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{bd61001 com.android.chrome/10150} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{4cb4ea6 com.android.bips.auto_generated_rro_product__/10035} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{6eb40e7 com.google.android.apps.customization.pixel/10145} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{99b3494 com.google.android.tag/10082} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{f92ab3d com.google.android.overlay.permissioncontroller/10003} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{fcdaf32 com.google.android.partnersetup/10124} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{8a10483 com.google.android.apps.wallpaper.nexus/10142} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{c410600 com.google.android.apps.nexuslauncher/10169} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{b83be39 com.google.android.nearby.halfsheet/10186} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{4238c7e com.android.theme.font.notoserifsource/10066} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{f6565df com.google.android.safetycenter.resources/10190} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{cb0822c com.android.internal.display.cutout.emulation.waterfall/10040} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{8d904f5 com.android.internal.systemui.navbar.transparent/10029} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{e67f28a com.google.android.connectivity.resources/10185} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{ee480fb com.android.providers.contacts.auto_generated_rro_product__/10019} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{3b99518 com.google.android.feedback/10162} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{a01fb71 com.google.android.printservice.recommendation/10110} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{7daad56 com.google.android.apps.photos/10141} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{cf91cd3 com.google.android.calendar/10143} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{f7031d7 com.google.android.documentsui/10098} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{53eeac4 com.android.systemui.emulation.pixel_3a_xl/10021} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{ee9ddad com.android.systemui.emulation.pixel_6_pro/10063} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{bec48e2 com.android.systemui.emulation.pixel_7_pro/10054} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{29c1473 com.android.systemui.emulation.pixel_8_pro/10001} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{ea1ef30 com.google.mainline.telemetry/10151} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{f3a7a9 com.android.carrierconfig.auto_generated_rro_product__/10064} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{a8a112e com.android.providers.partnerbookmarks/10100} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{59984cf com.android.wallpaper.livepicker/10090} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{feece5c com.android.providers.telephony.auto_generated_rro_product__/10062} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{2b61565 com.android.phone.auto_generated_rro_vendor__/10081} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{32a123a com.google.mainline.adservices/10136} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{d539eeb com.android.imsserviceentitlement/10117} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{bc87448 com.google.android.healthconnect.controller/10180} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{f77a2e1 com.android.internal.emulation.pixel_2_xl/10016} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{4971806 com.android.internal.emulation.pixel_3_xl/10056} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{84b3ec7 com.android.internal.emulation.pixel_4_xl/10047} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{a148cf4 com.android.internal.emulation.pixel_fold/10006} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{66a8c1d com.android.bookmarkprovider/10114} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{d7cae92 com.google.android.overlay.pixelconfigcommon/10014} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{2330063 com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__/10050} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{9678460 com.android.systemui.emulation.pixel_3a/10013} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{da8cd19 com.android.systemui.emulation.pixel_4a/10000} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{9b321de com.android.systemui.emulation.pixel_6a/10042} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{54b3fbf com.android.systemui.emulation.pixel_7a/10017} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{b30868c com.google.android.settings.intelligence/10118} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{e5abe22 com.google.android.projection.gearhead/10123} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{8f021d5 com.google.android.uwb.resources/10183} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{2dd80b3 com.android.cts.ctsshim/10179} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{84b7dea com.google.android.wifi.resources/10171} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{57e18db com.google.android.wifi.dialog/10172} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{6a57f78 com.google.android.apps.wallpaper/10160} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{1e0651 com.google.android.odad/10121} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{65b8eb6 com.android.settings.auto_generated_rro_product__/10028} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{13b67b7 com.android.internal.systemui.navbar.gestural/10051} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{e6f1b24 com.google.android.apps.youtube.music/10156} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{16bb68d com.android.bluetoothmidiservice/10108} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{a89e042 com.android.storagemanager.auto_generated_rro_product__/10026} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{414c853 com.google.android.cellbroadcastreceiver/10187} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{514c590 com.android.phone.auto_generated_rro_product__/10061} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{b6a2e89 android.auto_generated_rro_product__/10069} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{d59be8e com.android.internal.systemui.navbar.gestural_narrow_back/10052} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{71996af com.google.android.inputmethod.latin/10140} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{c28aabc android.auto_generated_rro_vendor__/10075} BLOCKED
+12-10 21:36:39.969   520   930 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{abe2a45 com.google.android.apps.restore/10120} BLOCKED
+12-10 21:36:39.992  3578  3578 W orptiger.thadam: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
+12-10 21:36:39.992  3578  3578 W orptiger.thadam: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
+12-10 21:36:39.992  3578  3578 W orptiger.thadam: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
+12-10 21:36:39.992  3578  3578 W orptiger.thadam: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-10 21:36:39.992  3578  3578 W orptiger.thadam: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-10 21:36:40.039  3578  3726 I cr_VariationsUtils: Failed reading seed file "/data/user/0/io.github.scorptiger.thadam/app_webview/variations_seed_new"
+12-10 21:36:40.040  3578  3726 I cr_VariationsUtils: Failed reading seed file "/data/user/0/io.github.scorptiger.thadam/app_webview/variations_seed"
+12-10 21:36:40.496   520  2956 D ConnectivityService: requestNetwork for uid/pid:10192/3578 activeRequest: null callbackRequest: 94 [NetworkRequest [ REQUEST id=95, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: io.github.scorptiger.thadam UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-10 21:36:40.497   520   762 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=95, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: io.github.scorptiger.thadam UnderlyingNetworks: Null] ]
+12-10 21:36:40.497   520   762 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=95, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: io.github.scorptiger.thadam UnderlyingNetworks: Null] ]
+12-10 21:36:40.497   520   762 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=95, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: io.github.scorptiger.thadam UnderlyingNetworks: Null] ]
+12-10 21:36:40.497   520   762 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=95, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: io.github.scorptiger.thadam UnderlyingNetworks: Null] ]
+12-10 21:36:40.976   520  2324 D CoreBackPreview: Window{2d9a1df u0 io.github.scorptiger.thadam/io.github.scorptiger.thadam.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3f1fac7, mPriority=0, mIsAnimationCallback=false}
+12-10 21:36:41.141   520   539 W ziparchive: Unable to open '/data/app/~~qMyINZnmQpBQgDtLfmER6w==/io.github.scorptiger.thadam-6MjXi0_zzkOuHVEBQ_AqOA==/base.dm': No such file or directory
+12-10 21:36:41.148   520   539 I ActivityTaskManager: Displayed io.github.scorptiger.thadam/.MainActivity for user 0: +2s822ms
+12-10 21:36:41.161   520  1001 W InputManager-JNI: Input channel object '76b3aae Splash Screen io.github.scorptiger.thadam (client)' was disposed without first being removed with the input manager!
+12-10 21:36:41.163   520   930 D CoreBackPreview: Window{76b3aae u0 Splash Screen io.github.scorptiger.thadam EXITING}: Setting back callback null
+12-10 21:36:41.200   520   550 I ActivityManager: Start proc 3900:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {io.github.scorptiger.thadam/org.chromium.content.app.SandboxedProcessService0:0}
+12-10 21:36:41.431   520  2120 I ImeTracker: io.github.scorptiger.thadam:64dcc6f5: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-10 21:36:41.431   520  2120 I ImeTracker: io.github.scorptiger.thadam:64dcc6f5: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-10 21:36:41.436  1514  1514 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=io.github.scorptiger.thadam fieldId=0 fieldName=null extras=null}, false)
+12-10 21:36:41.483   853   853 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: io.github.scorptiger.thadam, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-10 21:36:42.810   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{b69aad6 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-10 21:36:42.811   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{771466e com.android.camera2/10147} BLOCKED
+12-10 21:36:42.812   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{4a54f2b com.google.android.gm/10144} BLOCKED
+12-10 21:36:42.813   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{e3a5ab8 com.google.android.devicelockcontroller/10184} BLOCKED
+12-10 21:36:42.814   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{8cce091 com.google.android.dialer/10128} BLOCKED
+12-10 21:36:42.814   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{58f2157 com.google.android.rkpdapp/10174} BLOCKED
+12-10 21:36:42.814   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{e5a1eda com.google.android.contacts/10154} BLOCKED
+12-10 21:36:42.815   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{3592cb9 com.google.android.projection.gearhead/10123} BLOCKED
+12-10 21:36:42.815   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{e6f1b24 com.google.android.apps.youtube.music/10156} BLOCKED
+12-10 21:36:44.120   520  1461 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{9cbde28 com.google.android.settings.intelligence/10118} BLOCKED
+12-10 21:36:44.121   520  1461 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{46df741 com.google.android.settings.intelligence/10118} BLOCKED
+12-10 21:36:44.892   520  2954 W ProcessStats: Tracking association SourceState{1de529 io.github.scorptiger.thadam/10192 BTop #1767} whose proc state 2 is better than process ProcessState{d458fc com.google.android.gms/10131 pkg=com.google.android.gms} proc state 6 (15910 skipped)
+12-10 21:36:46.863  3578  4281 D ProfileInstaller: Installing profile for io.github.scorptiger.thadam
+12-10 21:36:47.219  1623  1623 I AiAiEcho: AppFetcherImplV2 updateApps package:[io.github.scorptiger.thadam], userId:[0], reason:[package is added.].
+12-10 21:36:47.430  1623  1623 I AiAiEcho: AppFetcherImpl onPackageChanged io.github.scorptiger.thadam.
+12-10 21:36:47.433  1623  3489 I AiAiEcho: AppIndexer Package:[io.github.scorptiger.thadam] UserProfile:[0] Enabled:[true].
+12-10 21:36:47.433  1623  3489 I AiAiEcho: AppFetcherImplV2 updateApps package:[io.github.scorptiger.thadam], userId:[0], reason:[package is updated.].
+12-10 21:36:49.149  3578  4340 W orptiger.thadam: Long monitor contention with owner pool-3-thread-7 (4342) at java.lang.Object sun.security.provider.X509Factory.getFromCache(sun.security.util.Cache, byte[])(X509Factory.java:219) waiters=7 in sun.security.x509.X509CertImpl sun.security.provider.X509Factory.intern(java.security.cert.X509Certificate) for 153ms
+12-10 21:36:50.461  3578  3618 I orptiger.thadam: Background concurrent copying GC freed 164929(7865KB) AllocSpace objects, 33(1500KB) LOS objects, 49% free, 12MB/24MB, paused 10.940ms,95us total 1.513s
+12-10 21:36:50.934  1466  4578 I BlockstoreStorage: Clearing Blockstore Data for package io.github.scorptiger.thadam [CONTEXT service_id=258 ]
+12-10 21:36:52.003  3578  3618 I orptiger.thadam: Background young concurrent copying GC freed 22970(1742KB) AllocSpace objects, 342(16MB) LOS objects, 70% free, 7287KB/24MB, paused 15us,10us total 174.996ms
+12-10 21:36:52.889   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{abb8477 com.google.android.apps.messaging/10130} BLOCKED
+12-10 21:36:52.889   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{f3dd8e4 com.google.android.settings.intelligence/10118} BLOCKED
+12-10 21:36:54.448  3578  3618 I orptiger.thadam: Background concurrent copying GC freed 107060(5081KB) AllocSpace objects, 250(16MB) LOS objects, 49% free, 7075KB/13MB, paused 47us,18us total 468.414ms
+12-10 21:36:56.237  3578  3618 I orptiger.thadam: Background young concurrent copying GC freed 4073(314KB) AllocSpace objects, 121(8228KB) LOS objects, 52% free, 6939KB/14MB, paused 248us,14us total 165.868ms
+12-10 21:36:56.552  3578  4602 W orptiger.thadam: Long monitor contention with owner Thread-4 (4601) at void io.github.scorptiger.thadam.car.CarMapRenderer.prepareAssets(android.content.Context)(CarMapRenderer.java:116) waiters=0 in void io.github.scorptiger.thadam.car.CarMapRenderer.prepareAssets(android.content.Context) for 5.299s
+12-10 21:37:00.553  3578  3618 I orptiger.thadam: Background concurrent copying GC freed 81347(2958KB) AllocSpace objects, 73(4364KB) LOS objects, 49% free, 7614KB/14MB, paused 3.167ms,184us total 901.454ms
+12-10 21:37:03.736   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{80f8bd2 com.google.android.youtube/10139} BLOCKED
+12-10 21:37:03.736   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{1a4b4a3 com.google.android.apps.messaging/10130} BLOCKED
+12-10 21:37:03.736   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{a3ed875 com.google.android.apps.maps/10155} BLOCKED
+12-10 21:37:03.736   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{b3cc3a0 com.google.android.contacts/10154} BLOCKED
+12-10 21:37:13.738   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{8c7ec30 com.google.android.apps.messaging/10130} BLOCKED
+12-10 21:37:13.738   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{43660a9 com.google.android.gm/10144} BLOCKED
+12-10 21:37:13.738   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{850d62e com.google.android.contacts/10154} BLOCKED
+12-10 21:37:15.001   520   548 W ProcessStats: Tracking association SourceState{c4c0e70 io.github.scorptiger.thadam/10192 BTop #3942} whose proc state 2 is better than process ProcessState{45af24 com.google.android.gms.persistent/10131 pkg=com.google.android.gms} proc state 4 (3214 skipped)
+12-10 21:37:16.489   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{7b570cf com.google.android.as/10125} BLOCKED
+12-10 21:37:24.603   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{615e371 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-10 21:37:29.831  1027  1027 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-10 21:37:33.070   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{9679d0e com.google.android.contacts/10154} BLOCKED
+12-10 21:37:37.122   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{be1ec81 com.google.android.apps.messaging/10130} BLOCKED
+12-10 21:37:40.745   520   594 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{50671b7 com.google.android.settings.intelligence/10118} BLOCKED
+12-10 21:37:43.233   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{65deea1 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-10 21:37:43.233   520   573 I AppsFilter: interaction: PackageSetting{f4dcc56 io.github.scorptiger.thadam/10192} -> PackageSetting{639d8c6 com.google.android.contacts/10154} BLOCKED
+12-10 21:38:27.995  3578  3618 I orptiger.thadam: Background concurrent copying GC freed 258(87KB) AllocSpace objects, 13(10MB) LOS objects, 41% free, 34MB/58MB, paused 29us,32us total 102.608ms
+12-10 21:38:29.590  3578  3618 I orptiger.thadam: Background concurrent copying GC freed 214(73KB) AllocSpace objects, 3(29MB) LOS objects, 36% free, 42MB/66MB, paused 25us,14us total 125.588ms
+12-10 21:38:30.440  3578  3618 I orptiger.thadam: Background concurrent copying GC freed 91(89KB) AllocSpace objects, 4(37MB) LOS objects, 36% free, 42MB/66MB, paused 902us,23us total 111.528ms
+12-10 21:38:33.281   520  2955 I DisplayDeviceRepository: Display device added: DisplayDeviceInfo{"En ThadamCarMap": uniqueId="virtual:io.github.scorptiger.thadam,10192,En ThadamCarMap,0", 800 x 480, modeId 2, renderFrameRate 60.0, defaultModeId 2, supportedModes [{id=2, width=800, height=480, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities null, allmSupported false, gameContentTypeSupported false, density 160, 160.0 x 160.0 dpi, appVsyncOff 0, presDeadline 16666666, touch NONE, rotation 0, type VIRTUAL, deviceProductInfo null, state ON, committedState UNKNOWN, owner io.github.scorptiger.thadam (uid 10192), frameRateOverride , brightnessMinimum 0.0, brightnessMaximum 0.0, brightnessDefault 0.0, hdrSdrRatio NaN, FLAG_PRIVATE, FLAG_NEVER_BLANK, FLAG_OWN_CONTENT_ONLY, installOrientation 0, displayShape DisplayShape{ spec=-468236197 displayWidth=800 displayHeight=480 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}}
+12-10 21:38:33.282   520  2955 I LogicalDisplayMapper: Adding new display: 2: DisplayInfo{"En ThadamCarMap", displayId 2, displayGroupId 0, FLAG_PRIVATE, real 800 x 480, largest app 800 x 480, smallest app 800 x 480, appVsyncOff 0, presDeadline 16666666, mode 260.0, defaultMode 2, modes [{id=2, width=800, height=480, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], hdrCapabilities null, userDisabledHdrTypes [], minimalPostProcessingSupported false, rotation 0, state ON, committedState UNKNOWN, type VIRTUAL, uniqueId "virtual:io.github.scorptiger.thadam,10192,En ThadamCarMap,0", app 800 x 480, density 160 (160.0 x 160.0) dpi, layerStack 2, colorMode 0, supportedColorModes [0], deviceProductInfo null, owner io.github.scorptiger.thadam (uid 10192), removeMode 1, refreshRateOverride 0.0, brightnessMinimum 0.0, brightnessMaximum 0.0, brightnessDefault 0.0, installOrientation ROTATION_0, layoutLimitedRefreshRate null, hdrSdrRatio not_available, thermalRefreshRateThrottling {}, thermalBrightnessThrottlingDataId default}
+12-10 21:38:33.310   520   540 I DisplayDevice: [2] Layerstack set to 2 for virtual:io.github.scorptiger.thadam,10192,En ThadamCarMap,0
+12-10 21:38:33.396   520   954 D CoreBackPreview: Window{26c0d82 u0 io.github.scorptiger.thadam}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@514cc85, mPriority=0, mIsAnimationCallback=false}
+12-10 21:38:33.403  3578  5915 I Mbgl-EGLConfigChooser: In emulator: false
+12-10 21:38:33.430  3578  3578 V Mbgl-ConnectivityReceiver: connected - true
+12-10 21:38:33.467  3578  5918 I Mbgl    : {TextureViewRend}[General]: GPU Identifier: Android Emulator OpenGL ES Translator (Google SwiftShader)
+12-10 21:38:33.690  3578  5905 W orptiger.thadam: Verification of okhttp3.HttpUrl$Builder okhttp3.HttpUrl.newBuilder() took 102.372ms (810.77 bytecodes/s) (2536B approximate peak alloc)
+12-10 21:38:33.864  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/1/0/1). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.864  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/1/0/0). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.864  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/1/1/1). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.865  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/1/1/0). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.865  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/0/0/0). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.866  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/0/0/0). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.972  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/1/1/0). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.990  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/0/0/0). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.991  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/1/0/0). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.991  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/1/0/1). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.991  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/1/1/1). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.997  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/2/2/1). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.997  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/0/0/0). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.998  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/2/0/0). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.998  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/2/0/1). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.998  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/2/0/2). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.999  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/2/1/0). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.999  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/2/1/1). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.999  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/2/1/2). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.999  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/2/2/0). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:33.999  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/2/2/2). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:34.000  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/2/3/0). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:34.000  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/2/3/1). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:34.003  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/2/3/2). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:34.004  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/2/3/3). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:35.165   520  6052 E ActivityManager: ANR in com.google.android.gms.persistent
+12-10 21:38:35.165   520  6052 E ActivityManager:   53% 3578/io.github.scorptiger.thadam: 15% user + 37% kernel / faults: 154192 minor 173 major
+12-10 21:38:35.234  3578  5947 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:35.818  3578  5933 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:35.864  3578  6029 W orptiger.thadam: Long monitor contention with owner pool-3-thread-40 (6007) at java.lang.Object sun.security.provider.X509Factory.getFromCache(sun.security.util.Cache, byte[])(X509Factory.java:219) waiters=12 in sun.security.x509.X509CertImpl sun.security.provider.X509Factory.intern(java.security.cert.X509Certificate) for 255ms
+12-10 21:38:35.882  3578  5951 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:35.887  3578  5945 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:35.887  3578  5935 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:35.897  3578  6004 W orptiger.thadam: Long monitor contention with owner pool-3-thread-51 (6024) at java.lang.Object sun.security.provider.X509Factory.getFromCache(sun.security.util.Cache, byte[])(X509Factory.java:219) waiters=13 in sun.security.x509.X509CertImpl sun.security.provider.X509Factory.intern(java.security.cert.X509Certificate) for 331ms
+12-10 21:38:36.060  3578  3618 I orptiger.thadam: Background young concurrent copying GC freed 84218(4778KB) AllocSpace objects, 39(26MB) LOS objects, 0% free, 91MB/91MB, paused 998us,260us total 1.732s
+12-10 21:38:36.066  3578  5936 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.134  3578  5943 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.227  3578  5934 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.256  3578  5940 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.281  3578  5941 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.285  3578  5937 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.362  3578  5942 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.363  3578  5950 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.382  3578  5948 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.500  3578  3618 I orptiger.thadam: Background concurrent copying GC freed 178670(9107KB) AllocSpace objects, 524(76MB) LOS objects, 49% free, 17MB/35MB, paused 30us,2.934ms total 434.591ms
+12-10 21:38:36.500  3578  5939 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.548  3578  5946 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.588  3578  6061 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.589  3578  5938 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.589  3578  5952 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.591  3578  5944 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.620  3578  5949 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:36.959  3578  5947 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:37.077  3578  5951 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:37.104  3578  5935 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:37.456  3578  5933 W Mbgl-HttpRequest: Request failed due to a permanent error: Canceled 
+12-10 21:38:37.763  3578  5936 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:37.876  3578  5945 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:37.926  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/9/309/216). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.052  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/9/310/216). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.197  3578  6173 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.257  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4958/3467). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.370  3578  5937 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.425  3578  5938 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.426  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4959/3465). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.435  3578  5943 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.444  3578  5941 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.514  3578  5948 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.515  3578  5940 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.517  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4958/3468). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.518  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4959/3467). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.562  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4958/3466). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.568  3578  5944 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.584  3578  6061 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.595  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4957/3466). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.596  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4959/3466). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.597  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4961/3466). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.608  3578  3618 I orptiger.thadam: Background young concurrent copying GC freed 154799(9151KB) AllocSpace objects, 341(12MB) LOS objects, 0% free, 37MB/37MB, paused 1.609ms,264us total 963.518ms
+12-10 21:38:38.613  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4957/3465). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.696  3578  5947 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.703  3578  5951 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.708  3578  5949 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.715  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/9/309/216). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.761  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/9/310/216). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.785  3578  5952 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.786  3578  5939 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.786  3578  5950 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.786  3578  5942 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.864  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/12/2479/1733). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.865  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4958/3465). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.869  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4960/3467). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.869  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4959/3468). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.869  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4957/3467). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:38.903  3578  5946 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:38.935  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4960/3466). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:39.896  3578  5938 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:39.898  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4960/3468). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:40.147  3578  5948 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:40.218  3578  5944 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:40.259  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4958/3464). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:40.262  3578  5945 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:40.356  3578  3618 I orptiger.thadam: Background concurrent copying GC freed 106457(5391KB) AllocSpace objects, 727(27MB) LOS objects, 42% free, 32MB/56MB, paused 500us,77us total 1.561s
+12-10 21:38:40.360  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4961/3467). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:40.369  3578  5937 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:40.370  3578  5935 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:40.370  3578  5941 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:40.382  3578  5943 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:40.442  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/12/2478/1732). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:40.454  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/12/2479/1734). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:40.493  3578  6173 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:40.499  3578  5940 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:40.507  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4957/3464). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:40.559  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/12/2480/1734). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:40.574  3578  6061 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:40.574  3578  5936 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-10 21:38:40.585  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/12/2478/1733). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:40.585  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/sat/13/4960/3465). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:40.585  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/12/2479/1732). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:40.900  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/12/2480/1732). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:40.900  3578  5905 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.thadam.invalid/dem/12/2480/1733). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-10 21:38:42.965   520  2124 D CoreBackPreview: Window{26c0d82 u0 io.github.scorptiger.thadam}: Setting back callback null
+12-10 21:38:42.967   520  2124 W InputManager-JNI: Input channel object '26c0d82 io.github.scorptiger.thadam (client)' was disposed without first being removed with the input manager!
+12-10 21:38:42.969   520  2124 I DisplayDeviceRepository: Display device removed: DisplayDeviceInfo{"En ThadamCarMap": uniqueId="virtual:io.github.scorptiger.thadam,10192,En ThadamCarMap,0", 800 x 480, modeId 2, renderFrameRate 60.0, defaultModeId 2, supportedModes [{id=2, width=800, height=480, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities null, allmSupported false, gameContentTypeSupported false, density 160, 160.0 x 160.0 dpi, appVsyncOff 0, presDeadline 16666666, touch NONE, rotation 0, type VIRTUAL, deviceProductInfo null, state ON, committedState UNKNOWN, owner io.github.scorptiger.thadam (uid 10192), frameRateOverride , brightnessMinimum 0.0, brightnessMaximum 0.0, brightnessDefault 0.0, hdrSdrRatio NaN, FLAG_PRIVATE, FLAG_NEVER_BLANK, FLAG_OWN_CONTENT_ONLY, installOrientation 0, displayShape DisplayShape{ spec=-468236197 displayWidth=800 displayHeight=480 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}}

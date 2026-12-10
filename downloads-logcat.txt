@@ -1,0 +1,19 @@
+---
+12-10 21:37:15.355  1623  3706 I AiAiTextClassifier: [ResourceDownloaderImpl]: downloadResource(): Successfully loaded embedded superpacks manifest for 'text-classifier-annotator' (download version 272525175), starting to download superpack.
+12-10 21:37:15.391  1623  3706 I AiAiTextClassifier: [ResourceDownloaderImpl]: downloadResource(): Successfully loaded embedded superpacks manifest for 'text-classifier-actions' (download version 1140547708), starting to download superpack.
+12-10 21:37:15.393  1623  3717 I AiAiTextClassifier: [ResourceDownloaderImpl]: downloadResource(): Successfully loaded embedded superpacks manifest for 'text-classifier-langid' (download version 1941001461), starting to download superpack.
+12-10 21:37:15.404  1623  3717 I AiAiTextClassifier: [ResourceDownloaderImpl]: downloadResource(): Successfully downloaded superpack 'kg_collections_table', download version 21051103.
+12-10 21:37:15.413  1623  2202 I AiAiTextClassifier: [KnowledgeGraphCollectionsTableDownloaderImpl] reading KnowledgeGraphCollectionsTable from path /data/user/0/com.google.android.as/files/superpacks/kg_collections_table/collections_table_main_21980965fbd997111d89f86c16e9e090/collections_table.
+12-10 21:37:16.238  1623  3706 I AiAiTextClassifier: [ResourceDownloaderImpl]: downloadResource(): Successfully downloaded superpack 'text-classifier-annotator', download version 272525175.
+12-10 21:37:16.403  1623  3706 I AiAiTextClassifier: [ResourceDownloaderImpl]: downloadResource(): Successfully downloaded superpack 'text-classifier-langid', download version 1941001461.
+12-10 21:37:17.258  1623  3706 I AiAiTextClassifier: [ResourceDownloaderImpl]: downloadResource(): Successfully downloaded superpack 'text-classifier-actions', download version 1140547708.
+12-10 21:38:16.118  5814  5854 W ZappDownloader: No successful module downloads for requested features [tflite_dynamite].
+12-10 21:38:16.970  5814  5857 W ZappDownloader: No successful module downloads for requested features [maps_core].
+12-10 21:38:17.044  5814  5854 W ZappDownloader: No successful module downloads for requested features [mlkit.barcode.ui].
+12-10 21:38:17.134  5814  5854 W ZappDownloader: No successful module downloads for requested features [tflite_dynamite].
+12-10 21:38:17.222  5814  5854 W ZappDownloader: No successful module downloads for requested features [vision.ocr].
+12-10 21:38:17.299  5814  5854 W ZappDownloader: No successful module downloads for requested features [maps_core].
+12-10 21:38:17.330  5814  5854 W ZappDownloader: No successful module downloads for requested features [mlkit.barcode.ui].
+12-10 21:38:17.430  5814  5854 W ZappDownloader: No successful module downloads for requested features [tflite_dynamite].
+12-10 21:38:17.562  5814  5864 W ZappDownloader: No successful module downloads for requested features [vision.ocr].
+12-10 21:38:27.668  5814  5886 W ZappDownloader: No successful module downloads for requested features [vision.ocr].
