@@ -396,7 +396,7 @@ async function checkUpdates(manual = false) {
     console.warn('Update check failed', e?.message || e);
     state.update.lastError = String(e?.message || e);
     if (manual) toast(`Update check failed: ${e.message}`, 6000);
-  } finally { state.update.busy = false; setUpdateMsg(''); updateNoMapHint(); if (!$('sheet').hidden && $('sheetTitle').textContent === 'Maps & layers') mapsSheet(); }
+  } finally { state.update.busy = false; setUpdateMsg(''); updateNoMapHint(); if (!$('sheet').hidden && $('sheetTitle').textContent === 'Maps & layers') mapsSheet(); if (!$('sheet').hidden && $('sheetTitle').textContent === 'Map regions') regionSheet(); if (state.update.again) { state.update.again = false; setTimeout(() => checkUpdates(true), 500); } }
 }
 function installedVersions() {
   const v = {};
@@ -407,7 +407,7 @@ function installedVersions() {
 }
 const fmtVer = (v) => (v && v !== '00000000' ? `${v.slice(6, 8)}/${v.slice(4, 6)}/${v.slice(0, 4)}` : 'imported');
 let lastUpdLog = '', lastUpdAt = 0;
-function setUpdateMsg(m) { const key = (m || '').replace(/[\d.,]+/g, '#'); if (m && (key !== lastUpdLog || Date.now() - lastUpdAt > 60000)) { lastUpdLog = key; lastUpdAt = Date.now(); act.log('update', m); } state.update.msg = m; const el = $('updState'); el.textContent = m; el.hidden = !m; updateNoMapHint(); }
+function setUpdateMsg(m) { const key = (m || '').replace(/[\d.,]+/g, '#'); if (m && (key !== lastUpdLog || Date.now() - lastUpdAt > 60000)) { lastUpdLog = key; lastUpdAt = Date.now(); act.log('update', m); } state.update.msg = m; const el = $('updState'); el.textContent = m; el.hidden = !m; const rm = $('regMsg'); if (rm) rm.textContent = m || ''; updateNoMapHint(); }
 
 /* =========================================================
    GPS, dashboard, sensors
@@ -1463,19 +1463,22 @@ async function backup() {
   for (const k of ['fuellog', 'service', 'checklist']) { const v = await store.get('kv', k); if (v != null) kv[k] = v; }
   const data = { thadamBackup: 3, at: new Date().toISOString(), tracks: state.tracks, waypoints: state.waypoints, areas: state.areas, settings, kv };
   const where = await native.saveText(`thadam-backup-${dateStamp()}.json`, JSON.stringify(data));
-  toast(where ? `Backup saved to ${where}` : 'Backup downloaded', 5000);
+  toast(where === 'share sheet' ? 'Could not save to Documents — choose where to keep the backup in the share menu' : where ? `Backup saved: ${where} (on the phone, survives an uninstall)` : 'Backup downloaded', 8000);
 }
 function backupSheet() {
   const areas = state.areas.filter((a) => a.tiles || a.done);
   openSheet('Backup & restore', `
     <h3>Your data</h3>
-    <p class="note">One small file with all trips, routes, waypoints, settings, the <b>fuel log</b>, the <b>service checklist</b> and the trip checklist. Saved in <b>Documents/En Thadam</b>, so it survives an uninstall. Restore it here on this or another unit.</p>
+    <p class="note">One small file with all trips, routes, waypoints, settings, the <b>fuel log</b>, the <b>service checklist</b> and the trip checklist. Saved in <b>Documents/En Thadam</b> on the phone, so it survives an uninstall.</p>
+    <p class="warnbox">The data backup does <b>not</b> hold the offline maps. After a reinstall, download the map regions again (Maps → Map regions), and bring back saved areas with <b>Restore from file</b> below.</p>
+    <p class="note"><b>To restore after a reinstall:</b> tap <b>Restore from file</b>, open the menu (☰) in the file picker, choose your phone's storage → <b>Documents</b> → <b>En Thadam</b>, and pick the <b>thadam-backup-….json</b> file and any saved area files (<b>….pmtiles</b>). You can pick several at once.</p>
     <div class="btns"><button class="primary" data-a="b">💾 Save data backup</button><button class="btn" data-a="r">Restore from file</button></div>
     <h3>Downloaded areas</h3>
-    <p class="note">Save an area as a map file in Documents/En Thadam. It survives an uninstall, and you can copy it to a USB stick and import it on the car screen like the other map files (Maps → Updates &amp; files → Import). The big region map packs download again from Maps → Map regions, so they are not copied again.</p>
+    <p class="note">Save an area as a map file in Documents/En Thadam. It survives an uninstall; bring it back with <b>Restore from file</b> above (or Maps → Updates &amp; files → Import). You can also copy it to a USB stick. The big region map packs are not copied: they download again from Maps → Map regions.</p>
     ${areas.length ? areas.map((a) => `<div class="row"><div class="grow"><div class="title">${esc(a.name)}</div><div class="sub">up to zoom ${a.maxZoom} · ${(a.tiles || a.done || 0).toLocaleString()} tiles · ${gb(a.bytes)}</div></div><button class="btn sm" data-a="xa" data-id="${a.id}">⤓ Save as map file</button></div>`).join('') : '<div class="empty">No downloaded areas yet.</div>'}
     <div class="progress" id="xProg" hidden><div></div></div><p id="xTxt" class="note"></p>`, {
-    b: backup, r: () => pickFile('.json,application/json', importFiles, false),
+    // One button for everything saved here: the data backup (.json) and saved areas / map files (.pmtiles, .rrt).
+    b: backup, r: () => pickFile('.json,.pmtiles,.rrt,application/json,application/octet-stream', restoreFiles, true),
     xa: (id) => exportArea(state.areas.find((x) => x.id === id)),
   });
 }
@@ -1501,6 +1504,12 @@ async function exportArea(area) {
     act.log('data', `area exported: ${area.name}`, saved);
     txt.innerHTML = saved.length ? `✅ Saved:<br>${saved.map(esc).join('<br>')}` : 'Nothing stored for this area yet.';
   } catch (e) { txt.textContent = `Could not save: ${e.message}`; act.log('error', `area export failed: ${e.message}`); }
+}
+/** Restore from files the person picked in Backup: map files go to the map store, everything else is data. */
+async function restoreFiles(files) {
+  const maps = files.filter((f) => /\.(pmtiles|rrt)$/i.test(f.name)), other = files.filter((f) => !maps.includes(f));
+  if (other.length) await importFiles(other);
+  if (maps.length) await importMapFiles(maps);
 }
 async function restoreBackup(b) {
   if (!(await confirmBox(`Restore backup from ${new Date(b.at).toLocaleString()}? Trips and waypoints are merged with what is on this device.`))) return;
@@ -2135,6 +2144,8 @@ async function addRegion(id) {
   const set = new Set(S.regions || []); set.add(id); setS('regions', [...set]);
   state.noMapDismissed = false; act.log('update', `region added: ${id}`);
   toast(`Downloading ${regionName(id)}…`, 4000);
+  // Another download is running: this region is picked up as soon as it finishes.
+  if (state.update.busy) { state.update.again = true; return; }
   await checkUpdates(true);
 }
 async function removeRegion(id) {
@@ -2160,8 +2171,13 @@ async function regionSheet() {
   const size = (r) => Object.entries(r.packs || {}).filter(([k]) => k !== 'poi' || r.id === 'ksa').reduce((t, [, p]) => t + (p.size || 0), 0);
   const row = (r) => {
     const on = wanted.has(r.id), have = inst.has(r.id);
-    const status = have ? (on ? 'Installed · updated monthly' : 'Installed') : on ? (state.update.busy ? 'Downloading…' : 'Waiting to download') : `${gb(size(r))} download`;
-    return `<div class="row"><div class="grow"><div class="title">${esc(r.name)}${here?.id === r.id ? ' · <b>you are here</b>' : ''}</div><div class="sub">${status}</div></div>${on || have ? `<button class="btn sm danger" data-a="rm" data-id="${r.id}">Remove</button>` : `<button class="primary sm" data-a="add" data-id="${r.id}">⬇ Download</button>`}</div>`;
+    // Chosen but not on the device yet (download still running, failed, or waiting for Wi-Fi): always offer to start it again.
+    const pending = on && !have;
+    const busy = pending && state.update.busy;
+    const err = pending && !busy && state.update.lastError ? ` · last try failed: ${esc(state.update.lastError)}` : '';
+    const status = have ? (on ? 'Installed · updated monthly' : 'Installed') : busy ? 'Downloading…' : pending ? `Not downloaded yet (${gb(size(r))})${err}` : `${gb(size(r))} download`;
+    const btn = pending && !busy ? `<button class="primary sm" data-a="add" data-id="${r.id}">⬇ Download now</button>` : !on && !have ? `<button class="primary sm" data-a="add" data-id="${r.id}">⬇ Download</button>` : '';
+    return `<div class="row"><div class="grow"><div class="title">${esc(r.name)}${here?.id === r.id ? ' · <b>you are here</b>' : ''}</div><div class="sub">${status}</div></div>${btn}${on || have ? `<button class="btn sm danger" data-a="rm" data-id="${r.id}">Remove</button>` : ''}</div>`;
   };
   const byCountry = {};
   for (const r of regs) (byCountry[r.country] ||= []).push(r);
@@ -2169,10 +2185,10 @@ async function regionSheet() {
   openSheet('Map regions', `
     <p class="note">Download the regions where you drive or hike. Each one holds the street &amp; track map, terrain, a satellite overview and road directions, and is updated monthly. En Thadam switches to the right region by itself as you move.</p>
     ${here && !wanted.has(here.id) ? `<div class="btns"><button class="primary" data-a="add" data-id="${here.id}">⬇ Download ${esc(here.name)} (${gb(size(here))}) — where you are</button></div>` : ''}
-    <p class="note">${state.update.msg || ''}</p>
-    ${regs.length ? countries.map((c) => `<details class="ctry" ${byCountry[c].some((r) => wanted.has(r.id) || r.id === here?.id) || countries.length < 3 ? 'open' : ''}><summary><b>${esc(c)}</b> <small>${byCountry[c].length > 1 ? byCountry[c].length + ' regions' : ''}</small></summary>${byCountry[c].map(row).join('')}</details>`).join('') : '<p class="note">No regions are published yet.</p>'}
+    <p class="note" id="regMsg">${esc(state.update.msg || '')}</p>
+    ${regs.length ? countries.map((c) => `<details class="ctry" ${byCountry[c].some((r) => wanted.has(r.id) || r.id === here?.id || (!here && !wanted.size && r.id === 'ksa')) || countries.length < 3 ? 'open' : ''}><summary><b>${esc(c)}</b> <small>${byCountry[c].length > 1 ? byCountry[c].length + ' regions' : ''}</small></summary>${byCountry[c].map(row).join('')}</details>`).join('') : '<p class="note">No regions are published yet.</p>'}
     <p class="note">Other countries can be added on request. Outside these regions the satellite view still loads online, and <b>Maps → Satellite &amp; areas → Download this area</b> keeps any area for offline use.</p>`, {
-    add: (id) => { if (S.autoUpdate === 'off') setS('autoUpdate', 'any'); addRegion(id); regionSheet(); },
+    add: (id) => { if (S.autoUpdate === 'off') setS('autoUpdate', 'any'); state.update.lastError = ''; addRegion(id); setTimeout(regionSheet, 50); },
     rm: (id) => removeRegion(id),
   });
 }
