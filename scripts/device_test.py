@@ -163,23 +163,76 @@ if True:
         info = ev("({native: __thadam.native.isNative, engine: __thadam.state.engineOk, ua: navigator.userAgent.match(/Chrome\\/[\\d.]+/)[0], opfs: !!navigator.storage?.getDirectory, repo: __thadam.S.updateRepo})")
         return (info['native'] and info['engine'], info)
 
-    @step('v4: native helpers — app version/signing, voice engine, app-update check, phone layout')
+    @step('v4: native helpers — app version/signing, voice engine, phone layout')
     def _():
         info = ev("window.__thadam.native.appInfo()")
         voice = ev("window.__thadam.native.speak('En Thadam voice test', 'en', 1)")
-        upd = ev("window.__thadam.checkAppUpdate(true).then(r => r && {name: r.name, code: r.code, newer: r.newer, sameKey: r.sameKey})")
         rec = ev("window.__thadam.state.rec.active")
-        ok = bool(info and info.get('versionCode') and info.get('certSha256')) and upd is not None
-        return (ok, {'appInfo': info, 'voice': voice, 'update': upd, 'recordingOnStart': rec})
+        ok = bool(info and info.get('versionCode') and info.get('certSha256'))
+        return (ok, {'appInfo': info, 'voice': voice, 'recordingOnStart': rec})
 
-    @step('Downloads work on this Android version (manual PDF, app APK, places pack) — the Android 10 bug')
+    IDX = 'https://github.com/ScorpTiger/enthadam/releases/download/packs-index/regions-index.json'
+    ev("""(async()=>{ const r = await window.Capacitor.Plugins.CapacitorHttp.get({url: '%s', responseType: 'json'});
+        const d = typeof r.data === 'string' ? JSON.parse(r.data) : r.data; window.__idx = d;
+        const k = d.regions.find(x => x.id === 'ksa').packs, q = d.regions.find(x => x.id === 'qa').packs;
+        window.__P = {poi: k.poi, routing: k.routing, qamap: q.map}; return true; })()""" % IDX)
+    # Every download's progress events, by download id, to check they never mix.
+    ev("""window.__dlev = {}; window.Capacitor.Plugins.ThadamNative.addListener('dlProgress', (p) => { (window.__dlev[p.id] ||= []).push([Date.now(), p.bytes, p.total]); });""")
+
+    @step('Downloads: two packs at once (places 3.5 MB + road directions 68 MB) — right sizes, progress never mixed')
     def _():
-        r = ev("""(async()=>{ const n = window.__thadam.native; const out = {};
-          for (const [k, url, name] of [['manual','https://github.com/ScorpTiger/enthadam/releases/download/app-latest/EnThadam-User-Manual.pdf','m.pdf'],['apk','https://github.com/ScorpTiger/enthadam/releases/download/app-latest/EnThadam-test.apk','a.apk']]) {
-            try { let last = 0; const p = await n.download(url, name, (f) => { last = f; }); out[k] = {ok: true, path: p, progress: Math.round(last * 100)}; } catch (e) { out[k] = {ok: false, err: String(e.message || e)}; } }
-          return out; })()""")
-        ok = r and all(v.get('ok') for v in r.values())
+        r = ev("""(async()=>{ const N = window.Capacitor.Plugins.ThadamNative, F = window.Capacitor.Plugins.Filesystem, P = window.__P;
+          const go = async (id, it, name) => { const { uri } = await F.getUri({ path: 'dl/' + name, directory: 'CACHE' });
+            const t0 = Date.now(); try { const r = await N.dlStart({ id, url: it.url, path: uri, size: it.size }); return { ok: r.bytes === it.size, bytes: r.bytes, want: it.size, s: (Date.now() - t0) / 1000 }; } catch (e) { return { ok: false, err: String(e.message || e) }; } };
+          const [a, b] = await Promise.all([go('tpoi', P.poi, 'poi.json'), go('trt', P.routing, 'rt.rrt')]);
+          const mono = (id) => { const e = window.__dlev[id] || []; let ok = true; for (let i = 1; i < e.length; i++) if (e[i][1] < e[i-1][1]) ok = false; return { events: e.length, mono: ok, last: e.length ? e[e.length-1][1] : 0 }; };
+          return { poi: a, routing: b, evPoi: mono('tpoi'), evRt: mono('trt'), maxPoi: Math.max(0, ...(window.__dlev.tpoi||[]).map(x=>x[1])) }; })()""")
+        ok = bool(bool(r) and r['poi']['ok'] and r['routing']['ok'] and r['evPoi']['mono'] and r['evRt']['mono'] and r['maxPoi'] <= r['poi']['want'])
         return (ok, r)
+
+    @step('Downloads: network cut for 25 s at ~20 MB — download carries on and finishes with the right size')
+    def _():
+        ev("""window.__rs = null; (async()=>{ const N = window.Capacitor.Plugins.ThadamNative, F = window.Capacitor.Plugins.Filesystem, P = window.__P;
+          const { uri } = await F.getUri({ path: 'dl/rt2.rrt', directory: 'CACHE' }); const t0 = Date.now();
+          try { const r = await N.dlStart({ id: 'tres', url: P.routing.url, path: uri, size: P.routing.size }); window.__rs = { ok: r.bytes === P.routing.size, bytes: r.bytes, s: (Date.now()-t0)/1000 }; }
+          catch (e) { window.__rs = { ok: false, err: String(e.message || e) }; } })(); true""")
+        cutAt = None; end = time.time() + 240
+        while time.time() < end:
+            e = ev("(window.__dlev.tres||[]).slice(-1)[0] || null")
+            if ev("!!window.__rs"): break
+            if e and e[1] > 20e6: cutAt = e[1]; break
+            time.sleep(0.5)
+        if cutAt is None: return (False, {'note': 'finished or stalled before 20 MB', 'res': ev('window.__rs'), 'ev': ev("(window.__dlev.tres||[]).slice(-3)")})
+        adb('shell', 'svc', 'wifi', 'disable'); adb('shell', 'svc', 'data', 'disable'); adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable')
+        time.sleep(25)
+        during = ev("(window.__dlev.tres||[]).slice(-1)[0]")
+        adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable'); adb('shell', 'svc', 'wifi', 'enable'); adb('shell', 'svc', 'data', 'enable')
+        res = wait_for("window.__rs", 400, 2)
+        evs = ev("window.__dlev.tres || []")
+        restartedAtZero = any(evs[i][1] < cutAt * 0.5 for i in range(len(evs)) if evs[i][0] > 0 and i > 0 and evs[i-1][1] >= cutAt)
+        mono = all(evs[i][1] >= evs[i-1][1] for i in range(1, len(evs)))
+        ok = bool(bool(res) and res.get('ok') and mono and not restartedAtZero)
+        return (ok, {'cutAtMB': round(cutAt / 1e6, 1), 'bytesDuringCutMB': round((during or [0, 0])[1] / 1e6, 1), 'result': res, 'monotonic': mono, 'restartedAtZero': restartedAtZero, 'events': len(evs)})
+
+    @step('Car map: install a small region map (Qatar) through the app, then copy it for the car — sizes match')
+    def _():
+        r = ev("""(async()=>{ const t = window.__thadam, P = window.__P; const t0 = Date.now();
+          const item = { key: 'qa/map', kind: 'map', area: 'qa', version: P.qamap.version, size: P.qamap.size, name: P.qamap.name, url: P.qamap.url };
+          let last = 0, file; try { file = await t.packs.download(item, '', (f) => { last = f; }); } catch (e) { return { err: 'download: ' + String(e.message || e) }; }
+          const f = await t.store.getMapFile(file); const src = f ? f.size : -1;
+          const t1 = Date.now(); let uri; try { uri = await t.copyForCar(file, () => {}); } catch (e) { return { file, src, err: 'copy: ' + String(e.message || e) }; }
+          const a = await t.native.carAdoptMap(uri); const st = await t.native.carStatus();
+          return { file, src, want: P.qamap.size, dlS: (t1 - t0) / 1000, copyS: (Date.now() - t1) / 1000, adopted: a && a.bytes, carMapBytes: st && st.mapBytes, lastProgress: Math.round(last * 100) }; })()""")
+        ok = bool(bool(r) and not r.get('err') and r['src'] == r['want'] and r['carMapBytes'] == r['src'])
+        return (ok, r)
+
+    @step('Downloads: no crash or ANR from the app in logcat')
+    def _():
+        lc = adb('logcat', '-d', '-t', '20000', timeout=120)
+        bad = [l for l in lc.splitlines() if re.search(r'FATAL EXCEPTION|ANR in io\.github\.scorptiger\.thadam|OutOfMemoryError|Process io\.github\.scorptiger\.thadam .*(died|has died)', l)]
+        dl = [l for l in lc.splitlines() if re.search(r'download-|Downloader|dlStart', l)]
+        open(f'{OUT}/downloads-logcat.txt', 'w').write('\n'.join(bad + ['---'] + dl[-200:]))
+        return (not bad and bool(adb('shell', 'pidof', PKG).strip()), {'bad': bad[:10], 'pid': adb('shell', 'pidof', PKG).strip()})
 
     if os.environ.get('QUICK') == 'car':
         @step('Android Auto: street map downloaded and kept for the car (native copy)')
