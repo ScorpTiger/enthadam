@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 1.0.14 – 2026-12-10
+### New
+- Custom voices: navigation can speak in a family member's recorded voice, in English or Tamil (Settings → Voice guidance → Voices). Record here, import a voice file, or send the recording page to someone far away (it works on any phone, tablet or iPad, with no app needed). Place names and anything not recorded are read by the phone's own voice. Every voice is also kept as a file in Documents/En Thadam, so it survives an uninstall.
+
 ## 1.0.13 – 2026-12-10
 ### New
 - Fixed: the pitch & roll warning beep kept sounding after the gauges were turned off. Hiding the gauges now silences it, and Pitch & roll has its own "Warning beep" switch.
