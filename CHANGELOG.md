@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 1.0.13 – 2026-12-10
+### New
+- Fixed: the pitch & roll warning beep kept sounding after the gauges were turned off. Hiding the gauges now silences it, and Pitch & roll has its own "Warning beep" switch.
+
 ## 1.0.12 – 2026-12-10
 ### New
 - Map downloads now carry on after a weak or dropped signal instead of failing or starting again from 0%, and each download shows its own progress (no more jumping percentages).
