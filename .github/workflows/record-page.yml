@@ -1,0 +1,34 @@
+name: Voice recording page
+on:
+  push:
+    branches: [main]
+    paths: ['record.html', 'src/record-page.js', 'src/recorder.js', 'src/voicekit.js', 'src/voice.css', '.github/workflows/record-page.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci
+      - run: npx vite build
+      # Only the recording page (and what it loads) goes on the website — not the app.
+      - run: |
+          mkdir -p site/assets
+          cp dist/record.html site/record.html
+          for f in $(grep -oE 'assets/[^"]+' dist/record.html); do cp "dist/$f" "site/$f"; done
+          for f in $(grep -ohE 'assets/[A-Za-z0-9_.-]+\.(js|css)' site/assets/* 2>/dev/null | sort -u); do [ -f "dist/$f" ] && cp "dist/$f" "site/$f"; done
+          cp public/icon-192.png site/ 2>/dev/null || true
+          printf '<meta http-equiv="refresh" content="0; url=record.html">' > site/index.html
+          ls -R site
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: d
+        uses: actions/deploy-pages@v4

@@ -27,18 +27,20 @@ export const native = {
   },
 
   /** Save a text file. Returns a human-readable location (native) or null (browser download). */
-  async saveText(filename, text) {
+  async saveText(filename, text, { quiet = false } = {}) {
     if (isNative) {
       try {
         await Filesystem.writeFile({ path: `En Thadam/${filename}`, data: text, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true });
         return `Documents/En Thadam/${filename}`;
       } catch {
+        if (quiet) return null;
         // Fall back to app storage + share sheet (send to USB / Files / WhatsApp, etc.)
         const r = await Filesystem.writeFile({ path: filename, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
         try { await Share.share({ title: filename, url: r.uri, dialogTitle: 'Save or send GPX' }); } catch { /* ignore */ }
         return 'share sheet';
       }
     }
+    if (quiet) return null;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'application/gpx+xml' }));
     a.download = filename;
@@ -119,12 +121,20 @@ export const native = {
   openFile(path, mime = 'application/pdf') { return ThadamNative.openFile({ path, mime }); },
 
   /** Voice guidance through the device's own text-to-speech engine (no download needed). */
+  /** Recorded-voice playback: items [{file}|{text}] in order (Android). */
+  async playVoice(items, lang = 'en', rate = 1) { if (isNative && Capacitor.getPlatform() === 'android') { try { await ThadamNative.playVoice({ items, lang, rate }); } catch { /* */ } } },
   async speak(text, lang = 'en', rate = 1) {
     if (isNative && Capacitor.getPlatform() === 'android') { try { return await ThadamNative.speak({ text, lang, rate }); } catch { return null; } }
     try { const u = new SpeechSynthesisUtterance(text); u.lang = lang.startsWith('ar') ? 'ar-SA' : 'en-GB'; u.rate = rate; speechSynthesis.speak(u); return { languageOk: true }; } catch { return null; }
   },
   stopSpeaking() { if (isNative && Capacitor.getPlatform() === 'android') return ThadamNative.stopSpeaking().catch(() => {}); try { speechSynthesis.cancel(); } catch { /* none */ } },
 
+  /** Share a short message (WhatsApp, SMS, email…). */
+  async shareMessage(text) {
+    if (isNative) return Share.share({ text, dialogTitle: 'Send' });
+    if (navigator.share) return navigator.share({ text });
+    throw new Error('no share');
+  },
   /** Send a text file through the share menu (Bluetooth, WhatsApp, email, Drive…). */
   async shareText(filename, text) {
     if (!isNative) return this.saveText(filename, text);

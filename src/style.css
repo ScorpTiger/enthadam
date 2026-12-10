@@ -380,3 +380,5 @@ details.ctry > summary small { opacity: .7; margin-left: 6px; }
   #navBar.compact .navFocus { display: none; }
   #navBar.compact #navEtaWrap { display: none; }
 }
+#vrOverlay { position: fixed; inset: 0; z-index: 60; background: var(--bg, #1d1813); overflow: auto; padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 30px; }
+#vrOverlay .vrHead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 18px; }

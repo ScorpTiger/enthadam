@@ -1,0 +1,30 @@
+/* Voice recorder (app sheet and stand-alone page) */
+.vr { display: flex; flex-direction: column; gap: 12px; }
+.vr-note { color: var(--muted, #b9ad9c); font-size: 14px; line-height: 1.45; margin: 0; }
+.vr-name { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.vr-name input { font: inherit; padding: 12px; border-radius: 12px; border: 1px solid var(--line, #4a4036); background: rgba(255,255,255,.06); color: inherit; }
+.vr-tabs { display: flex; gap: 8px; }
+.vr-tabs button { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--line, #4a4036); background: rgba(255,255,255,.05); color: inherit; font: inherit; font-weight: 600; }
+.vr-tabs button.on { background: var(--accent, #e8a33d); color: #1a1410; border-color: transparent; }
+.vr-card { background: rgba(255,255,255,.05); border: 1px solid var(--line, #4a4036); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.vr-group { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted, #b9ad9c); }
+.vr-phrase { font-size: 30px; font-weight: 700; line-height: 1.25; min-height: 76px; }
+.vr-state { font-size: 15px; color: var(--muted, #b9ad9c); }
+.vr-btns, .vr-nav { display: flex; gap: 10px; flex-wrap: wrap; }
+.vr button { font: inherit; color: inherit; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line, #4a4036); background: rgba(255,255,255,.06); min-height: 48px; }
+.vr button:disabled { opacity: .4; }
+.vr .vr-big { flex: 1; font-size: 20px; font-weight: 700; min-height: 64px; background: var(--accent, #e8a33d); color: #1a1410; border: 0; }
+.vr .vr-rec { background: #d9433f; color: #fff; }
+.vr .vr-stop { background: #fff; color: #d9433f; }
+.vr-nav button { flex: 1; }
+.vr-bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; }
+.vr-bar div { height: 100%; background: var(--ok, #3fae5a); }
+.vr-more summary { font-weight: 600; padding: 8px 0; }
+.vr-script { font-size: 15px; line-height: 1.6; padding-left: 22px; }
+.vr-file { display: inline-block; padding: 12px 16px; border-radius: 12px; background: var(--accent, #e8a33d); color: #1a1410; font-weight: 700; }
+.vr-file input { display: none; }
+.vr-review { max-height: 50vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.vr-row { display: flex; align-items: center; gap: 6px; }
+.vr-row span { flex: 1; }
+.vr-row button { min-height: 40px; padding: 6px 10px; }
+.vr-save { position: sticky; bottom: 0; padding-top: 6px; }

@@ -117,6 +117,74 @@ public class ThadamNativePlugin extends Plugin {
         });
     }
 
+    /**
+     * Speak with a recorded voice: items are played in order, each either a WAV file of joined recorded phrases
+     * ({file}) or text for the phone's own voice ({text}, e.g. a place name). Played as navigation guidance,
+     * so music is lowered and the car plays it through its speakers.
+     */
+    private final java.util.concurrent.ExecutorService voiceQueue = java.util.concurrent.Executors.newSingleThreadExecutor();
+    @PluginMethod
+    public void playVoice(PluginCall call) {
+        final com.getcapacitor.JSArray items = call.getArray("items");
+        final String lang = call.getString("lang", "en");
+        final float rate = call.getFloat("rate", 1.0f);
+        call.resolve();
+        voiceQueue.execute(() -> {
+            android.media.AudioManager am = (android.media.AudioManager) getContext().getSystemService(android.content.Context.AUDIO_SERVICE);
+            android.media.AudioAttributes attrs = new android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build();
+            android.media.AudioFocusRequest focus = null;
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                focus = new android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build();
+                am.requestAudioFocus(focus);
+            }
+            try {
+                for (int i = 0; i < items.length(); i++) {
+                    org.json.JSONObject it = items.getJSONObject(i);
+                    if (it.has("file")) playFileBlocking(it.getString("file"), attrs);
+                    else if (it.has("text")) speakBlocking(it.getString("text"), lang, rate, attrs);
+                }
+            } catch (Exception e) { android.util.Log.w("En Thadam", "voice", e); }
+            finally { if (focus != null) am.abandonAudioFocusRequest(focus); }
+        });
+    }
+    private void playFileBlocking(String path, android.media.AudioAttributes attrs) {
+        if (path.startsWith("file://")) path = android.net.Uri.parse(path).getPath();
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        android.media.MediaPlayer mp = new android.media.MediaPlayer();
+        try {
+            mp.setAudioAttributes(attrs);
+            mp.setDataSource(path);
+            mp.setOnCompletionListener(m -> done.countDown());
+            mp.setOnErrorListener((m, w, x) -> { done.countDown(); return true; });
+            mp.prepare(); mp.start();
+            done.await(30, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception e) { android.util.Log.w("En Thadam", "voice clip", e); }
+        finally { try { mp.release(); } catch (Exception ignored) {} }
+    }
+    private void speakBlocking(String text, String lang, float rate, android.media.AudioAttributes attrs) {
+        final java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(1);
+        if (tts == null || !ttsReady) {
+            getActivity().runOnUiThread(() -> { tts = new TextToSpeech(getContext(), st -> { ttsReady = st == TextToSpeech.SUCCESS; ready.countDown(); }); });
+            try { ready.await(5, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
+            if (!ttsReady) return;
+        }
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        final String id = "voice-" + System.nanoTime();
+        tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+            @Override public void onStart(String u) {}
+            @Override public void onDone(String u) { if (id.equals(u)) done.countDown(); }
+            @Override public void onError(String u) { if (id.equals(u)) done.countDown(); }
+        });
+        // Names are usually English or Arabic; the phone voice reads them in English.
+        tts.setLanguage(lang.startsWith("ar") ? new Locale("ar") : Locale.US);
+        tts.setSpeechRate(rate);
+        tts.setAudioAttributes(attrs);
+        tts.speak(text, TextToSpeech.QUEUE_ADD, null, id);
+        try { done.await(Math.max(5, text.length() / 4), java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
+    }
+
     @PluginMethod
     public void stopSpeaking(PluginCall call) {
         if (tts != null) tts.stop();

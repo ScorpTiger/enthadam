@@ -10,6 +10,10 @@ import mlcontour from 'maplibre-contour';
 import './style.css';
 import * as store from './storage.js';
 import { Filesystem, Directory } from '@capacitor/filesystem';
+import * as voices from './voice.js';
+import { openRecorder } from './recorder.js';
+import { readPack, coverage, LANGS as VOICE_LANGS } from './voicekit.js';
+import './voice.css';
 import * as tiles from './tiles.js';
 import * as packs from './packs.js';
 import * as remote from './remote.js';
@@ -595,18 +599,18 @@ function tiltSheet() {
 function once(key, ms = 600000) { const t = state.alerts[key]; if (t && Date.now() - t < ms) return false; state.alerts[key] = Date.now(); return true; }
 function checkAlerts(f) {
   const kmh = (f.speed || 0) * 3.6;
-  if (S.speedAlert && kmh > S.speedAlert + 2 && once('speed', 30000)) { alertBar(`SPEED ${Math.round(kmh)} km/h (limit ${S.speedAlert})`); beep(2); setTimeout(hideAlert, 5000); }
+  if (S.speedAlert && kmh > S.speedAlert + 2 && once('speed', 30000)) { alertBar(`SPEED ${Math.round(kmh)} km/h (limit ${S.speedAlert})`, false, { say: 'speed_warn' }); beep(2); setTimeout(hideAlert, 5000); }
   for (const w of state.waypoints) {
     if (!w.alertRadius) continue;
     const d = distance([f.lon, f.lat], [w.lon, w.lat]);
-    if (d < w.alertRadius && once('wp' + w.id, 15 * 60000)) { alertBar(`⚠ ${w.name} — ${fmtDist(d, S.units)} ahead`); beep(3); setTimeout(hideAlert, 9000); }
+    if (d < w.alertRadius && once('wp' + w.id, 15 * 60000)) { alertBar(`⚠ ${w.name} — ${fmtDist(d, S.units)} ahead`, false, { say: 'waypoint', name: w.name, dist: d }); beep(3); setTimeout(hideAlert, 9000); }
   }
   if (S.fuelRange) {
     const left = fuelLeft();
     const fuel = nearest([f.lon, f.lat], 'fuel', 1)[0];
     const need = fuel ? fuel[0] * 1.3 : null;
     if ((left < 60000 || (need && left < need + 20000)) && once('fuel', 20 * 60000)) {
-      alertBar(`⛽ LOW RANGE · ${fmtDist(left, S.units)} left${fuel ? ` · nearest fuel ${fmtDist(fuel[0], S.units)}` : ''}`); beep(2); setTimeout(hideAlert, 10000);
+      alertBar(`⛽ LOW RANGE · ${fmtDist(left, S.units)} left${fuel ? ` · nearest fuel ${fmtDist(fuel[0], S.units)}` : ''}`, false, { say: 'low_fuel' }); beep(2); setTimeout(hideAlert, 10000);
     }
     refreshFuelRing();
   }
@@ -843,7 +847,7 @@ async function planJoin(n, me, loc) {
       if (join.at(-1) !== best.res.coords.at(-1)) join.push(best.res.coords.at(-1));
       Object.assign(n, { join, joinCum: cumulative(join), joinAlong: best.along, joinHint: null });
       act.log('nav', 'rejoin route along tracks', { km: +(best.res.dist / 1000).toFixed(2), straightKm: +(straight / 1000).toFixed(2) });
-      if (!n.joinSaid) { n.joinSaid = true; say(`Back to the track along existing tracks, ${spokenDist(best.res.dist)}`); }
+      if (!n.joinSaid) { n.joinSaid = true; say(`Back to the track along existing tracks, ${spokenDist(best.res.dist)}`, false, { say: 'rejoin', dist: best.res.dist }); }
     } else {
       n.join = null;
       act.log('nav', 'rejoin: no sensible way along tracks — straight line', { straightKm: +(straight / 1000).toFixed(2) });
@@ -863,7 +867,7 @@ async function planRoad(n, me, reroute = false) {
     const straight = distance(me, n.target);
     if (!res || res.offroadStart > 3000) {
       act.log('nav', `road route: none (${res ? Math.round(res.offroadStart) + ' m from the nearest road' : 'no connection'}) — straight line`);
-      if (!reroute) { toast('No road route to there — showing the straight line', 5000); say(`Going to ${n.name}. ${spokenDist(straight)}. Straight line, no road route found.`); }
+      if (!reroute) { toast('No road route to there — showing the straight line', 5000); say(`Going to ${n.name}. ${spokenDist(straight)}. Straight line, no road route found.`, false, { say: 'goingTo', name: n.name, dist: straight }); }
       return;
     }
     const route = [res.coords[0]];
@@ -876,10 +880,10 @@ async function planRoad(n, me, reroute = false) {
     act.log('nav', `road route ${reroute ? 're' : ''}calculated in ${Math.round(performance.now() - t0)} ms`, { km: +(res.dist / 1000).toFixed(1), min: Math.round(res.time / 60), steps: steps.length, offroadEnd: Math.round(res.offroadEnd), nodes: res.expanded });
     $('navOffWrap').hidden = false; $('navFocus').hidden = false;
     refreshOverlays();
-    if (reroute) say('Route recalculated');
+    if (reroute) say('Route recalculated', false, { say: 'recalculated' });
     else {
       const first = steps.find((s) => s.type !== 'arrive');
-      say(`Going to ${n.name} along roads. ${spokenDist(res.dist)}, about ${Math.max(1, Math.round(res.time / 60))} minutes.${first ? ` In ${spokenDist(Math.max(0, first.along))}, ${first.text}.` : ''}`);
+      say(`Going to ${n.name} along roads. ${spokenDist(res.dist)}, about ${Math.max(1, Math.round(res.time / 60))} minutes.${first ? ` In ${spokenDist(Math.max(0, first.along))}, ${first.text}.` : ''}`, false, { say: 'goingTo', name: n.name, dist: res.dist, minutes: Math.max(1, Math.round(res.time / 60)) });
       if (state.fix) navigate(state.fix);
     }
   } catch (e) {
@@ -895,7 +899,7 @@ function roadProgress(n, f, me, loc, off) {
     n.stepText = `${ARROWS[next.type] || '↑'} ${fmtDist(d, S.units)} · ${next.text}`;
     const prompts = (f.speed || 0) > 16 ? [1500, 400, 120] : [600, 200, 60];
     const p = prompts.find((x) => d <= x && !next.said.has(x));
-    if (p != null) { prompts.filter((x) => x >= p).forEach((x) => next.said.add(x)); if (next.type !== 'arrive' || next.text.startsWith('Leave')) say(p === prompts[2] ? next.text : `In ${spokenDist(d)}, ${next.text}`); }
+    if (p != null) { prompts.filter((x) => x >= p).forEach((x) => next.said.add(x)); if (next.type !== 'arrive' || next.text.startsWith('Leave')) say(p === prompts[2] ? next.text : `In ${spokenDist(d)}, ${next.text}`, false, { say: 'step', dist: p === prompts[2] ? null : d, step: next }); }
   }
   // Off the road route: recalculate (not while the GPS is poor or parked).
   const away = off > Math.max(50, Math.min(150, (f.acc || 20) * 2)) && (f.speed || 0) > 2;
@@ -1013,8 +1017,8 @@ function navigate(f) {
     else { lab.textContent = side > 0 ? 'Steer right' : 'Steer left'; $('navOff').textContent = side > 0 ? `${fmtDist(off, S.units)} ▶` : `◀ ${fmtDist(off, S.units)}`; }
     $('navOff').style.color = off > S.offRouteAlert ? 'var(--danger)' : '';
     if (n.kind === 'road') roadProgress(n, f, me, loc, off);
-    else if (off > S.offRouteAlert && !n.offAlerted) { n.offAlerted = true; $('navBar').classList.add('offalert'); alertBar(`OFF TRACK · ${fmtDist(off, S.units)}`); beep(2); }
-    else if (off < S.offRouteAlert * 0.6 && n.offAlerted) { n.offAlerted = false; hideAlert(); }
+    else if (off > S.offRouteAlert && !n.offAlerted) { n.offAlerted = true; $('navBar').classList.add('offalert'); alertBar(`OFF TRACK · ${fmtDist(off, S.units)}`, false, { say: 'offTrack', side: side > 0 ? 'right' : 'left' }); beep(2); }
+    else if (off < S.offRouteAlert * 0.6 && n.offAlerted) { n.offAlerted = false; hideAlert(); if (S.voiceId) say('Back on the track', false, { say: 'back_on_track' }); }
   }
   n.aim = aim; n.dist = dist;
   const brg = bearing(me, aim);
@@ -1027,14 +1031,14 @@ function navigate(f) {
   n.eta = spd ? dist / spd : n.kind === 'road' && n.time ? n.time * dist / Math.max(1, n.cum.at(-1)) : null;
   $('navEta').textContent = n.eta != null ? fmtDuration(n.eta) : '—';
   if (!n.arrived && distance(me, n.target) < S.arrivalRadius && (n.kind === 'goto' || n.cum.at(-1) - (n.cum[n.hint] || 0) < S.arrivalRadius * 3)) {
-    n.arrived = true; alertBar(`ARRIVED · ${n.name}`, true); beep(3); setTimeout(hideAlert, 8000);
+    n.arrived = true; alertBar(`ARRIVED · ${n.name}`, true, { say: 'arrived' }); beep(3); setTimeout(hideAlert, 8000);
   }
   voiceNav(n, dist, brg);
   updateNavLine();
   placeAlert();
 }
 
-function alertBar(text, ok = false) { act.log('nav', `alert: ${text}`); say(text.replace(/^[^A-Za-z]+/, '')); const a = $('alertBar'); a.textContent = text; a.className = ok ? 'ok' : ''; a.hidden = false; placeAlert(); }
+function alertBar(text, ok = false, cue = null) { act.log('nav', `alert: ${text}`); say(text.replace(/^[^A-Za-z]+/, ''), false, cue); const a = $('alertBar'); a.textContent = text; a.className = ok ? 'ok' : ''; a.hidden = false; placeAlert(); }
 function hideAlert() { $('alertBar').hidden = true; $('navBar').classList.remove('offalert'); }
 /** Keep the red/green alert just under the nav card, never on top of it. */
 function placeAlert() {
@@ -1481,7 +1485,7 @@ function backupSheet() {
     ${areas.length ? areas.map((a) => `<div class="row"><div class="grow"><div class="title">${esc(a.name)}</div><div class="sub">up to zoom ${a.maxZoom} · ${(a.tiles || a.done || 0).toLocaleString()} tiles · ${gb(a.bytes)}</div></div><button class="btn sm" data-a="xa" data-id="${a.id}">⤓ Save as map file</button></div>`).join('') : '<div class="empty">No downloaded areas yet.</div>'}
     <div class="progress" id="xProg" hidden><div></div></div><p id="xTxt" class="note"></p>`, {
     // One button for everything saved here: the data backup (.json) and saved areas / map files (.pmtiles, .rrt).
-    b: backup, r: () => pickFile('.json,.pmtiles,.rrt,application/json,application/octet-stream', restoreFiles, true),
+    b: backup, r: () => pickFile('.json,.pmtiles,.rrt,.thadamvoice,application/json,application/octet-stream', restoreFiles, true),
     xa: (id) => exportArea(state.areas.find((x) => x.id === id)),
   });
 }
@@ -1510,6 +1514,9 @@ async function exportArea(area) {
 }
 /** Restore from files the person picked in Backup: map files go to the map store, everything else is data. */
 async function restoreFiles(files) {
+  const vs = files.filter((f) => /\.thadamvoice$/i.test(f.name));
+  for (const f of vs) { try { const p = await readPack(f); await voices.save(p.name, p.clips); toast(`Voice "${p.name}" restored`, 4000); } catch (e) { toast(`Could not open ${f.name}: ${e.message}`, 6000); } }
+  files = files.filter((f) => !vs.includes(f));
   const maps = files.filter((f) => /\.(pmtiles|rrt)$/i.test(f.name)), other = files.filter((f) => !maps.includes(f));
   if (other.length) await importFiles(other);
   if (maps.length) await importMapFiles(maps);
@@ -1970,7 +1977,7 @@ async function startConvoy(quiet = false) {
       if (t.text.startsWith(t.name + ': ')) t.text = t.text.slice(t.name.length + 2);
       state.convoyMsgs.unshift(t); state.convoyMsgs.length = Math.min(state.convoyMsgs.length, 50);
       act.log('convoy', `message from ${t.name}: ${t.text}`);
-      toast(`📡 ${t.name}: ${t.text}`, 8000); say(`Message from ${t.name}: ${t.text}`, true); beep(1, 990);
+      toast(`📡 ${t.name}: ${t.text}`, 8000); say(`Message from ${t.name}: ${t.text}`, true, { say: 'message', from: t.name, text: t.text }); beep(1, 990);
       if ($('cvMsgs')) $('cvMsgs').innerHTML = convoyMsgsHtml();
     },
   });
@@ -2364,7 +2371,7 @@ function qibla3D(rel, ok, none) {
 function spellNum(x, dp) { return x.toFixed(dp).replace('-', 'minus ').split('').map((c) => (c === '.' ? ' point ' : c)).join(' ').replace(/\s+/g, ' '); }
 function readPosition(force = false) {
   const f = state.fix;
-  if (!f) { toast('No GPS position yet'); say('No GPS position yet', force); return; }
+  if (!f) { toast('No GPS position yet'); say('No GPS position yet', force, { say: 'no_gps' }); return; }
   const lat = Math.abs(f.lat), lon = Math.abs(f.lon);
   const town = nearest([f.lon, f.lat], 'place', 1)[0];
   const text = `My position: ${f.lat >= 0 ? 'North' : 'South'} ${spellNum(lat, 4)}. ${f.lon >= 0 ? 'East' : 'West'} ${spellNum(lon, 4)}.${town ? ` About ${spokenDist(town[0])} ${CARD_WORDS[cardinal(bearing(town[1], [f.lon, f.lat]))] || ''} of ${town[1][3] || town[1][4]}.` : ''}${S.cbChannel ? ` On CB channel ${S.cbChannel}.` : ''}`;
@@ -2625,12 +2632,22 @@ function spokenDist(m) {
   return m >= 1000 ? `${m >= 10000 ? Math.round(m / 1000) : (m / 1000).toFixed(1)} kilometres` : `${Math.max(10, Math.round(m / 10) * 10)} metres`;
 }
 let lastSaid = '', lastSaidAt = 0;
-function say(text, force = false) {
+/**
+ * Say something. `cue` is the same message as data ({say: 'step', dist, step} …): with a recorded voice
+ * chosen (Settings → Voice), it is spoken in that voice and language; anything it can't say, the phone says.
+ */
+function say(text, force = false, cue = null) {
   if (!S.voice && !force) return;
   const t = String(text).replace(/[·•]/g, ',').replace(/[^\p{L}\p{N}\s,.'°%:-]/gu, ' ').replace(/\s+/g, ' ').trim();
   if (!t || (t === lastSaid && Date.now() - lastSaidAt < 20000)) return;
   lastSaid = t; lastSaidAt = Date.now();
   act.log('nav', `voice: ${t}`);
+  if (S.voiceId && cue) {
+    voices.speak(cue, { id: S.voiceId, lang: S.voiceLang || 'en', rate: S.voiceRate || 1 })
+      .then((ok) => { if (!ok) native.speak(t, 'en', S.voiceRate || 1); })
+      .catch(() => native.speak(t, 'en', S.voiceRate || 1));
+    return;
+  }
   native.speak(t, 'en', S.voiceRate || 1);
 }
 const CALLOUTS = [20000, 10000, 5000, 2000, 1000, 500, 200, 100];
@@ -2638,7 +2655,71 @@ function voiceNav(n, dist, brg) {
   if (!S.voice || n.arrived || n.kind === 'road') return;
   n.said ||= new Set();
   const step = CALLOUTS.find((c) => dist <= c && dist > c * 0.6 && !n.said.has(c));
-  if (step) { n.said.add(step); CALLOUTS.filter((c) => c > step).forEach((c) => n.said.add(c)); say(`${spokenDist(dist)} to ${n.name.replace(/^(Route|Follow|TrackBack): /, '')}, heading ${CARD_WORDS[cardinal(brg)] || ''}`); }
+  if (step) { n.said.add(step); CALLOUTS.filter((c) => c > step).forEach((c) => n.said.add(c)); const nm = n.name.replace(/^(Route|Follow|TrackBack): /, ''); say(`${spokenDist(dist)} to ${nm}, heading ${CARD_WORDS[cardinal(brg)] || ''}`, false, { say: 'callout', dist, name: nm, card: cardinal(brg) }); }
+}
+
+/* ---------- custom recorded voices ---------- */
+const RECORD_PAGE = 'https://scorptiger.github.io/enthadam/record.html';
+async function voicesSheet() {
+  const all = await voices.list();
+  const cur = all.find((v) => v.id === S.voiceId);
+  const covTxt = (v) => (v.langs || []).map((l) => { const c = v.cov?.[l]; return `${VOICE_LANGS[l]} ${c ? `${c.have}/${c.need}` : ''}`; }).join(' · ');
+  openSheet('Voices', `
+    <p class="note">Navigation can speak in a recorded voice — a family member reading the phrases once. Anything not recorded (place names, messages) is read by the phone's own voice. Recordings stay on this phone.</p>
+    <div class="row"><div class="grow"><div class="title">📱 Phone voice</div><div class="sub">The phone's built-in voice (English)</div></div>${S.voiceId ? '<button class="btn sm" data-a="use" data-id="">Use</button>' : '<b>✓ In use</b>'}</div>
+    ${all.map((v) => `<div class="row"><div class="grow"><div class="title">🎙 ${esc(v.name)}</div><div class="sub">${esc(covTxt(v))}</div></div>${S.voiceId === v.id ? '<b>✓ In use</b>' : `<button class="btn sm" data-a="use" data-id="${v.id}">Use</button>`}<button class="btn sm" data-a="edit" data-id="${v.id}">Edit</button><button class="btn sm danger" data-a="del" data-id="${v.id}">✕</button></div>`).join('')}
+    ${cur && cur.langs?.length ? `<div class="field"><label>Language of ${esc(cur.name)}</label><div class="seg">${cur.langs.map((l) => `<button data-a="lang" data-id="${l}" class="${(S.voiceLang || 'en') === l ? 'on' : ''}">${esc(VOICE_LANGS[l])}</button>`).join('')}</div></div>
+    <div class="btns"><button class="btn" data-a="test">🔊 Test this voice</button></div>` : ''}
+    <h3>Add a voice</h3>
+    <div class="btns">
+      <button class="primary" data-a="rec">🎙 Record here</button>
+      <button class="btn" data-a="imp">📥 Import a voice file</button>
+      <button class="btn" data-a="link">🔗 Send the recording page</button>
+    </div>
+    <p class="note">Each voice is also kept as a file in <b>Documents/En Thadam</b> on the phone, so it is not lost if En Thadam is removed. After a reinstall, use <b>Import a voice file</b> (or Backup → Restore from file) and pick the <b>….thadamvoice</b> file.</p>
+    <p class="note"><b>Someone far away?</b> Send them the recording page. It works on any phone, tablet or iPad browser, with no app needed. They read the phrases (or upload one long recording), then send you the voice file by WhatsApp or email. Open it here with <b>Import a voice file</b>.</p>`, {
+    use: async (id) => { setS('voiceId', id || null); const v = all.find((x) => x.id === id); if (v && !v.langs.includes(S.voiceLang)) setS('voiceLang', v.langs[0] || 'en'); voicesSheet(); },
+    lang: (l) => { setS('voiceLang', l); voicesSheet(); },
+    test: () => { lastSaid = ''; say('In 2 kilometres, turn left', true, { say: 'step', dist: 2000, step: { type: 'left' } }); },
+    rec: () => recordVoice(),
+    edit: async (id) => recordVoice(await voices.load(id)),
+    del: async (id) => { const v = all.find((x) => x.id === id); if (!(await confirmBox(`Delete the voice "${esc(v?.name)}" from this phone?`))) return; await voices.remove(id); if (S.voiceId === id) setS('voiceId', null); voicesSheet(); },
+    imp: () => pickFile('.thadamvoice,application/json,.json', async (files) => {
+      for (const f of files) {
+        try {
+          const p = await readPack(f);
+          const { id } = await voices.save(p.name, p.clips);
+          if (!S.voiceId) { setS('voiceId', id); setS('voiceLang', p.langs[0] || 'en'); }
+          toast(`Voice "${p.name}" added (${p.langs.map((l) => `${VOICE_LANGS[l]} ${coverage(p.clips, l).have}/${coverage(p.clips, l).need}`).join(', ')})`, 6000);
+          act.log('data', 'voice imported', { langs: p.langs });
+        } catch (e) { toast(`Could not open ${f.name}: ${e.message}`, 6000); }
+      }
+      voicesSheet();
+    }, true),
+    link: async () => {
+      const text = `Please record your voice for my navigation app, En Thadam. Open this page, read each phrase aloud (or upload one long recording), then send me the voice file it makes: ${RECORD_PAGE}`;
+      try { await native.shareMessage(text); } catch { try { await navigator.clipboard.writeText(RECORD_PAGE); toast('Link copied — paste it into WhatsApp', 4000); } catch { toast(RECORD_PAGE, 8000); } }
+    },
+  });
+}
+async function recordVoice(existing = null) {
+  closeSheet();
+  let ov = $('vrOverlay');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'vrOverlay'; document.body.appendChild(ov); }
+  ov.hidden = false;
+  ov.innerHTML = '<div class="vrHead"><b>🎙 Record a voice</b><button class="btn" id="vrClose">Close</button></div><div id="vrBody"></div>';
+  const draftId = existing ? `edit-${existing.id}` : 'app-new';
+  if (existing) { const { draft } = await import('./recorder.js'); await draft.clear(`${draftId}/`); for (const [k, v] of Object.entries(existing.clips)) await draft.put(`${draftId}/${k}`, v); }
+  const r = await openRecorder($('vrBody'), {
+    draftId, name: existing?.name || '', langs: ['en', 'ta'], saveLabel: '💾 Save voice',
+    async onSave(name, clips) {
+      const { id, where } = await voices.save(name, clips, existing?.id);
+      if (!S.voiceId || existing?.id === S.voiceId) { setS('voiceId', id); }
+      await r.clearDraft(); r.close(); ov.hidden = true;
+      toast(where && where !== 'share sheet' ? `Voice "${name}" saved — a copy is in ${where} (kept if the app is removed)` : `Voice "${name}" saved`, 7000); voicesSheet();
+    },
+  });
+  $('vrClose').onclick = () => { r.close(); ov.hidden = true; voicesSheet(); };
 }
 
 /* ---------- v4: tap the map to hide / show the buttons ---------- */
@@ -2824,7 +2905,7 @@ function settingsSheet() {
     ${tintControls()}
     <label class="toggle"><span><b>Lite mode</b> — faster on car screens (fewer labels, no contours or 3D, lower drawing resolution)</span><input type="checkbox" id="sLite" ${S.lite ? 'checked' : ''}></label>
     <label class="toggle"><span><b>Voice guidance</b> — distances, arrival and warnings spoken aloud</span><input type="checkbox" id="sVoice" ${S.voice ? 'checked' : ''}></label>
-    <div class="btns" style="margin:4px 0 10px"><button class="btn sm" data-a="vtest">🔊 Test voice</button></div>
+    <div class="btns" style="margin:4px 0 10px"><button class="btn sm" data-a="vtest">🔊 Test voice</button><button class="btn sm" data-a="voices">🎙 Voices${S.voiceId ? ' (recorded)' : ''}</button></div>
     <h3>GPS accuracy</h3>
     <label class="toggle"><span><b>Snap to roads</b> — on streets, keep your position and track on the road</span><input type="checkbox" id="sSnap" ${S.roadSnap !== false ? 'checked' : ''}></label>
     <label class="toggle"><span><b>Learn and correct GPS error</b> — measured on roads, also used off-road</span><input type="checkbox" id="sLearn" ${S.gpsLearn !== false ? 'checked' : ''}></label>
@@ -2841,7 +2922,8 @@ function settingsSheet() {
     <p class="note">Tip: tap any data box on the left to choose what it shows.</p>
     <p class="note" style="margin-top:16px">Map data © OpenStreetMap contributors · Imagery: ${tiles.satSource().attribution.replace(/<[^>]+>/g, '')} · Terrain: Mapzen/AWS · Weather: Open-Meteo.com. Full credits and licences in About.</p>`, {
     ...tintHandlers(settingsSheet),
-    vtest: () => say('In 2 kilometres, Elephant Rock, heading north-east', true),
+    voices: () => voicesSheet(),
+    vtest: () => { lastSaid = ''; say('In 2 kilometres, Elephant Rock, heading north-east', true, { say: 'callout', dist: 2000, name: 'Elephant Rock', card: 'NE' }); },
     set: (id) => {
       const [k, v] = id.split(':'); setS(k, isNaN(+v) ? v : +v); updateDash(); settingsSheet();
     },
@@ -2851,7 +2933,7 @@ function settingsSheet() {
   $('sAuto').onchange = (e) => setS('autoRecord', e.target.checked);
   $('sTilt').onchange = (e) => { setS('showTilt', e.target.checked); $('tilt').hidden = !S.showTilt; };
   $('sTintOn').onchange = (e) => setRedMode(e.target.checked);
-  $('sVoice').onchange = (e) => { setS('voice', e.target.checked); if (e.target.checked) say('Voice guidance on', true); };
+  $('sVoice').onchange = (e) => { setS('voice', e.target.checked); if (e.target.checked) say('Voice guidance on', true, { say: 'voice_on' }); };
   $('sSnap').onchange = (e) => setS('roadSnap', e.target.checked);
   $('sLearn').onchange = (e) => setS('gpsLearn', e.target.checked);
   $('sUsb').onchange = async (e) => { setS('usbGps', e.target.checked); if (e.target.checked) await startUsbGps(); else { await native.usbGpsStop(); state.usbGps = null; } if ($('usbState')) $('usbState').textContent = usbGpsText(); };
@@ -2963,7 +3045,7 @@ async function boot() {
   // Keep the map credits folded into the (i) button so they don't cover the map on phones.
   map.once('load', () => document.querySelectorAll('.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show')));
   updateNoMapHint();
-  window.__thadam = { copyForCar, carStyle, setNavCompact, remote, refreshRemote, onBackButton, sheetBack, appUpdateSheet, startRoute, onFix, setTrackFocus, emergencyNumbers, roughCountry, moreSheet, matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
+  window.__thadam = { voices, voicesSheet, copyForCar, carStyle, setNavCompact, remote, refreshRemote, onBackButton, sheetBack, appUpdateSheet, startRoute, onFix, setTrackFocus, emergencyNumbers, roughCountry, moreSheet, matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
 
   // Log map errors as readable text (default handler prints "[object Object]" in Android logs).
   let mapErrs = 0;

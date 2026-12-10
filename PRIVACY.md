@@ -36,6 +36,12 @@ If you enter your own imagery address in Maps → Satellite & areas, En Thadam d
 
 When you tap Share or Send location by SMS, the message you send contains a map link to your position (maps.google.com). It goes only to the person you choose.
 
+## Microphone and recorded voices
+
+En Thadam uses the microphone only when you tap **Record** on the voice recording screen, to record a voice for spoken navigation. The recordings are cleaned up and kept on your phone (inside the app, and as a voice file in Documents/En Thadam). They are never uploaded or sent anywhere by the app. A voice file leaves your phone only if you choose to share it yourself.
+
+The voice recording web page (scorptiger.github.io/enthadam/record.html) works the same way: recording happens in your browser, nothing is uploaded, and the voice file it makes is shared only by you. If you record a child's voice, please do it with the parent's or guardian's agreement.
+
 ## Convoy
 
 The convoy feature shares your position with your group over your own LoRa radio (Meshtastic). En Thadam itself does not send convoy positions over the internet. If you set up your Meshtastic radios to forward messages over the internet (MQTT), that is done by the radios and the Meshtastic network, under their own terms.
