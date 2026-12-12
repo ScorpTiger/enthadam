@@ -6,6 +6,4 @@ Format:  - What was removed — Why: the reason
 -->
 ## New
 
-- Own maps from restricted sources (for example Esri basemap packages): testers can import them at their own risk after accepting a disclaimer with their name. The acceptance is recorded on the phone, in backups, and in Documents/En Thadam/map-permissions-log.json.
-
 ## Removed
