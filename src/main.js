@@ -1779,8 +1779,8 @@ async function importMapFiles(files) {
 /* ---------- own maps: MBTiles / ArcGIS tile packages (.tpkx) ---------- */
 // Private testing: testers may import maps from restricted sources at their own risk. Turn off before going public.
 const ALLOW_RESTRICTED_IMPORT = true;
-const MAP_DISCLAIMER_VERSION = '2026-12-13';
-const MAP_DISCLAIMER = `<b>Disclaimer.</b> Maps from Esri, Google, Bing, Maxar and similar services are licensed by those companies. Their terms usually allow offline use only inside their own apps. By importing this map you confirm that you obtained it legally and that you have the right to use it in En Thadam. <b>You alone are responsible</b> for how you obtained and use this map, including any breach of the provider's terms or copyright. The developer of En Thadam (ScorpTiger) does not supply, check or license this map and accepts no responsibility for it. Your acceptance, name, the file name and the date are recorded on this phone, in your backups, and in Documents/En Thadam/map-permissions-log.json.`;
+const MAP_DISCLAIMER_VERSION = '2026-12-13b';
+const MAP_DISCLAIMER = `<b>Disclaimer.</b> Maps from Esri, Google, Bing, Maxar and similar services are licensed by those companies. Their terms usually allow offline use only inside their own apps. By importing this map you confirm that you obtained it legally and that you have the right to use it in En Thadam. <b>You alone are responsible</b> for how you obtained and use this map, including any breach of the provider's terms or copyright. The developer of En Thadam (ScorpTiger) does not supply, check or license this map and accepts no responsibility for it. Your acceptance, name, the file name and the date are recorded on this phone, in your backups, and in Documents/En Thadam/map-permissions-log.json. <b>Send a screenshot of the acceptance to the app owner.</b>`;
 async function importOwnMap(file) {
   const isTpkx = /\.tpkx$/i.test(file.name);
   openSheet('Your own map', `<p>Reading <b>${esc(file.name)}</b> (${gb(file.size)})…</p><div class="progress" id="iProg"><div></div></div><p class="note" id="iNote"></p>`);
@@ -1833,6 +1833,19 @@ async function importOwnMap(file) {
     log.push(rec); await store.put('kv', log, 'mapRightsLog');
     try { await native.saveText('map-permissions-log.json', JSON.stringify(log, null, 2), { quiet: true }); } catch { /* still kept in the app and in backups */ }
     act.log('data', 'restricted-source map: disclaimer accepted', { file: file.name, by: accepted.name });
+    // Acceptance receipt: to screenshot (or send) to the app owner.
+    const when = new Date(rec.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    const receipt = `En Thadam map disclaimer accepted\nName: ${rec.name}\nDate: ${when}\nFile: ${rec.file} (${gb(rec.size)})\nSource: ${rec.source}\nDisclaimer version: ${rec.disclaimer}\nApp: ${rec.app}`;
+    await new Promise((res) => {
+      openSheet('✅ Acceptance recorded', `<div class="warnbox" style="background:rgba(63,174,90,.12);border-color:var(--ok)">
+          <p style="margin:0 0 6px"><b>Map disclaimer accepted</b></p>
+          <p style="margin:0">Name: <b>${esc(rec.name)}</b><br>Date: <b>${esc(when)}</b><br>File: <b>${esc(rec.file)}</b> (${gb(rec.size)})<br>Source: ${esc(rec.source)}<br>Disclaimer version: ${esc(rec.disclaimer)} · App ${esc(rec.app)}</p></div>
+        <p><b>📸 Take a screenshot of this screen and send it to the app owner.</b></p>
+        <div class="btns"><button class="btn" data-a="send">📤 Send to app owner</button><button class="primary" data-a="go">Continue</button></div>`, {
+        send: async () => { try { await native.shareMessage(receipt); } catch { try { await navigator.clipboard.writeText(receipt); toast('Copied — paste it to the app owner', 4000); } catch { /* */ } } },
+        go: () => res(),
+      });
+    });
   }
   const ok = await new Promise((res) => {
     openSheet('Your own map', `<p><b>${esc(file.name)}</b>${title ? ` — ${esc(title)}` : ''} (${gb(file.size)})</p>
