@@ -1468,7 +1468,7 @@ const dateStamp = () => new Date().toISOString().slice(0, 10);
 async function backup() {
   const settings = { ...S }; delete settings.updateToken;
   const kv = {};
-  for (const k of ['fuellog', 'service', 'checklist']) { const v = await store.get('kv', k); if (v != null) kv[k] = v; }
+  for (const k of ['fuellog', 'service', 'checklist', 'mapRightsLog']) { const v = await store.get('kv', k); if (v != null) kv[k] = v; }
   const data = { thadamBackup: 3, at: new Date().toISOString(), tracks: state.tracks, waypoints: state.waypoints, areas: state.areas, settings, kv };
   const where = await native.saveText(`thadam-backup-${dateStamp()}.json`, JSON.stringify(data));
   toast(where === 'share sheet' ? 'Could not save to Documents — choose where to keep the backup in the share menu' : where ? `Backup saved: ${where} (on the phone, survives an uninstall)` : 'Backup downloaded', 8000);
@@ -1777,6 +1777,10 @@ async function importMapFiles(files) {
 }
 
 /* ---------- own maps: MBTiles / ArcGIS tile packages (.tpkx) ---------- */
+// Private testing: testers may import maps from restricted sources at their own risk. Turn off before going public.
+const ALLOW_RESTRICTED_IMPORT = true;
+const MAP_DISCLAIMER_VERSION = '2026-12-13';
+const MAP_DISCLAIMER = `<b>Disclaimer.</b> Maps from Esri, Google, Bing, Maxar and similar services are licensed by those companies. Their terms usually allow offline use only inside their own apps. By importing this map you confirm that you obtained it legally and that you have the right to use it in En Thadam. <b>You alone are responsible</b> for how you obtained and use this map, including any breach of the provider's terms or copyright. The developer of En Thadam (ScorpTiger) does not supply, check or license this map and accepts no responsibility for it. Your acceptance, name, the file name and the date are recorded on this phone, in your backups, and in Documents/En Thadam/map-permissions-log.json.`;
 async function importOwnMap(file) {
   const isTpkx = /\.tpkx$/i.test(file.name);
   openSheet('Your own map', `<p>Reading <b>${esc(file.name)}</b> (${gb(file.size)})…</p><div class="progress" id="iProg"><div></div></div><p class="note" id="iNote"></p>`);
@@ -1800,20 +1804,43 @@ async function importOwnMap(file) {
     return openSheet('Could not import', `<p class="warnbox">${esc(file.name)}: ${esc(e.message || e)}</p><div class="btns"><button class="primary" data-a="ok">OK</button></div>`, { ok: closeSheet });
   }
   const rc = mapimport.rightsCheck(`${allText} ${file.name}`);
+  // A file whose credits name a restricted source (Esri basemaps, Google …): the tester may still import it at
+  // their own risk after accepting a disclaimer. The acceptance is recorded (in the app, in the backup, and as a
+  // file in Documents/En Thadam). Set ALLOW_RESTRICTED_IMPORT to false before any public release.
+  let accepted = null;
   if (rc.blocked) {
-    if (cachePath) native.removeCache(cachePath);
-    act.log('data', 'own map refused (credits name a restricted source)', { file: file.name });
-    return openSheet('This map can\'t be imported', `<p class="warnbox">The credits inside <b>${esc(file.name)}</b> say it comes from ${esc(rc.blocked)}.</p>
-      <p>Using it in En Thadam would break that company's terms, even with a paid account. Maps you made yourself (your own drone or survey pictures, scanned maps you own) can be imported.</p>
-      ${credits ? `<p class="note">Credits found in the file: ${esc(credits.slice(0, 300))}</p>` : ''}<div class="btns"><button class="primary" data-a="ok">OK</button></div>`, { ok: closeSheet });
+    if (!ALLOW_RESTRICTED_IMPORT) {
+      if (cachePath) native.removeCache(cachePath);
+      act.log('data', 'own map refused (credits name a restricted source)', { file: file.name });
+      return openSheet('This map can\'t be imported', `<p class="warnbox">The credits inside <b>${esc(file.name)}</b> say it comes from ${esc(rc.blocked)}.</p><div class="btns"><button class="primary" data-a="ok">OK</button></div>`, { ok: closeSheet });
+    }
+    accepted = await new Promise((res) => {
+      openSheet('⚠ Map from a restricted source', `<p class="warnbox">The credits inside <b>${esc(file.name)}</b> say it comes from <b>${esc(rc.blocked)}</b>.</p>
+        ${credits ? `<p class="note">Credits found in the file: ${esc(credits.slice(0, 300))}</p>` : ''}
+        <div class="box2" style="font-size:15px;line-height:1.5">${MAP_DISCLAIMER}</div>
+        <div class="field"><label>Your name (recorded with your acceptance)</label><input type="text" id="discName" maxlength="60" value="${esc(S.discName || '')}"></div>
+        <label class="toggle"><span><b>I have read this. I confirm the map was acquired legally and I accept full responsibility for using it.</b></span><input type="checkbox" id="discOk"></label>
+        <div class="btns"><button class="primary" data-a="go" id="discGo" disabled>Accept and continue</button><button class="btn" data-a="no">Cancel</button></div>`, {
+        go: () => res({ name: $('discName').value.trim() }), no: () => res(null),
+      });
+      const upd = () => { $('discGo').disabled = !($('discOk').checked && $('discName').value.trim().length >= 2); };
+      $('discOk').onchange = upd; $('discName').oninput = upd;
+    });
+    if (!accepted) { if (cachePath) native.removeCache(cachePath); return closeSheet(); }
+    setS('discName', accepted.name);
+    const rec = { at: new Date().toISOString(), name: accepted.name, file: file.name, size: file.size, source: rc.blocked, credits: credits.slice(0, 500), disclaimer: MAP_DISCLAIMER_VERSION, disclaimerText: MAP_DISCLAIMER.replace(/<[^>]+>/g, ''), app: (await native.appInfo().catch(() => null))?.versionName || 'web' };
+    const log = (await store.get('kv', 'mapRightsLog')) || [];
+    log.push(rec); await store.put('kv', log, 'mapRightsLog');
+    try { await native.saveText('map-permissions-log.json', JSON.stringify(log, null, 2), { quiet: true }); } catch { /* still kept in the app and in backups */ }
+    act.log('data', 'restricted-source map: disclaimer accepted', { file: file.name, by: accepted.name });
   }
   const ok = await new Promise((res) => {
     openSheet('Your own map', `<p><b>${esc(file.name)}</b>${title ? ` — ${esc(title)}` : ''} (${gb(file.size)})</p>
       <p class="note">Credits found in the file: ${credits ? esc(credits.slice(0, 300)) : '<i>none</i>'}</p>
-      ${rc.mentionsEsri ? '<p class="warnbox">This file mentions Esri / ArcGIS. That is fine when ArcGIS was only the software used to make <b>your own</b> map. Esri\'s own basemaps (World Imagery, Streets, Topographic …) may not be used outside Esri apps, even with a paid account.</p>' : ''}
+      ${rc.mentionsEsri && !accepted ? '<p class="warnbox">This file mentions Esri / ArcGIS. That is fine when ArcGIS was only the software used to make <b>your own</b> map. Esri\'s own basemaps (World Imagery, Streets, Topographic …) may not be used outside Esri apps, even with a paid account.</p>' : ''}
       <div class="field"><label>Credit shown on the map</label><input type="text" id="omCredit" maxlength="120" value="${esc(credits.slice(0, 120) || 'Own map')}"></div>
-      <label class="toggle"><span><b>I made this map, or I have permission to use it in other apps.</b> It is not copied from Google, Bing, Esri basemaps or another map service.</span><input type="checkbox" id="omOk"></label>
-      <div class="btns"><button class="primary" data-a="go" id="omGo" disabled>Import</button><button class="btn" data-a="no">Cancel</button></div>
+      ${accepted ? '<p class="note">✓ Disclaimer accepted and recorded.</p><input type="checkbox" id="omOk" checked hidden>' : '<label class="toggle"><span><b>I made this map, or I have permission to use it in other apps.</b> It is not copied from Google, Bing, Esri basemaps or another map service.</span><input type="checkbox" id="omOk"></label>'}
+      <div class="btns"><button class="primary" data-a="go" id="omGo" ${accepted ? '' : 'disabled'}>Import</button><button class="btn" data-a="no">Cancel</button></div>
       <p class="note">It is converted into an offline map on this phone and shown over the satellite layer where it has pictures. Nothing is uploaded.</p>`, {
       go: () => res(true), no: () => res(false),
     });

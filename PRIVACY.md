@@ -44,7 +44,7 @@ The voice recording web page (scorptiger.github.io/enthadam/record.html) works t
 
 ## Your own map files
 
-Map files you import (.pmtiles, .mbtiles, .tpkx) are converted and kept on your phone only; they are never uploaded. You are responsible for having the right to use them: En Thadam reads the credits inside a file and refuses files that say they come from map services whose terms forbid use in other apps.
+Map files you import (.pmtiles, .mbtiles, .tpkx) are converted and kept on your phone only; they are never uploaded. You are responsible for having the right to use them: En Thadam reads the credits inside a file and asks you to accept a disclaimer before importing a file whose credits say it comes from a map service whose terms limit its use (such as Esri, Google or Bing). If you accept, your name, the file name, the source and the date are recorded on your phone (in the app, in your backups and in Documents/En Thadam/map-permissions-log.json). This record is not sent anywhere.
 
 ## Convoy
 
