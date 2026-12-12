@@ -149,13 +149,14 @@ function opfsWorker() {
 function wcall(op, data, transfer) {
   return new Promise((res, rej) => { const id = ++wseq; pendingW.set(id, { res, rej }); opfsWorker().postMessage({ id, op, data }, transfer || []); });
 }
-/** Returns { write(Uint8Array), close() -> size, abort() } writing maps/<name> */
-async function openWriter(name) {
+/** Returns { write(Uint8Array), writeAt(Uint8Array, pos), close() -> size, abort() } writing maps/<name> */
+export async function openWriter(name) {
   try {
     await wcall('open', { name });
     let at = 0;
     return {
       async write(chunk) { const copy = chunk.slice().buffer; await wcall('write', { buf: copy, at }, [copy]); at += chunk.byteLength; },
+      async writeAt(chunk, pos) { const copy = chunk.slice().buffer; await wcall('write', { buf: copy, at: pos }, [copy]); },
       async close() { return (await wcall('close')).size; },
       abort: () => wcall('abort').catch(() => {}),
       rename: (from, to) => wcall('rename', { from, to }),
@@ -166,7 +167,8 @@ async function openWriter(name) {
     const w = await fh.createWritable();
     let size = 0;
     return {
-      async write(chunk) { await w.write(chunk); size += chunk.byteLength; },
+      async write(chunk) { await w.write({ type: 'write', position: size, data: chunk }); size += chunk.byteLength; },
+      async writeAt(chunk, pos) { await w.write({ type: 'write', position: pos, data: chunk }); },
       async close() { await w.close(); return size; },
       async abort() { try { await w.abort(); } catch { /* ignore */ } await dir.removeEntry(name).catch(() => {}); },
       async rename(from, to) {

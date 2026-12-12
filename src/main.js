@@ -11,6 +11,7 @@ import './style.css';
 import * as store from './storage.js';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import * as voices from './voice.js';
+import * as mapimport from './mapimport.js';
 import { openRecorder } from './recorder.js';
 import { readPack, coverage, LANGS as VOICE_LANGS } from './voicekit.js';
 import './voice.css';
@@ -110,7 +111,7 @@ function buildStyle() {
   const base = S.baseMap && state.maps[S.baseMap] ? S.baseMap : null;
   const satMax = Math.max(tiles.satSource().maxzoom, tiles.packMaxZoom('sat'));
   const sources = {
-    sat: { type: 'raster', tiles: ['thadam://sat/{z}/{x}/{y}'], tileSize: 256, maxzoom: satMax, attribution: tiles.satSource().attribution },
+    sat: { type: 'raster', tiles: ['thadam://sat/{z}/{x}/{y}'], tileSize: 256, maxzoom: satMax, attribution: [tiles.satSource().attribution, ...Object.values(state.maps).filter((m) => m.credit).map((m) => esc(m.credit))].join(' | ') },
     dem: { type: 'raster-dem', tiles: ['thadam://dem/{z}/{x}/{y}'], tileSize: 256, maxzoom: 12, encoding: 'terrarium', attribution: tiles.DEM_SOURCE.attribution },
     dem3d: { type: 'raster-dem', tiles: ['thadam://dem/{z}/{x}/{y}'], tileSize: 256, maxzoom: 12, encoding: 'terrarium' },
     contours: { type: 'vector', tiles: [demSource.contourProtocolUrl({ multiplier: 1, thresholds: { 10: [100, 500], 11: [50, 250], 12: [20, 100], 13: [10, 50], 15: [5, 25] }, elevationKey: 'ele', levelKey: 'level', contourLayer: 'contours' })], maxzoom: 15 },
@@ -277,7 +278,7 @@ async function registerMap(name) {
   if (!kind) kind = h.tileType === TileType.Mvt ? 'vector' : md.encoding === 'terrarium' ? 'terrain' : 'satellite';
   if (kind === 'map') kind = 'vector';
   if (h.tileType === TileType.Mvt) pmProtocol.add(pm);
-  const meta = { name, kind, version: packs.versionOf(name), minZoom: h.minZoom, maxZoom: h.maxZoom, bounds: [h.minLon, h.minLat, h.maxLon, h.maxLat], size: file.size, pm };
+  const meta = { name, kind, version: packs.versionOf(name), minZoom: h.minZoom, maxZoom: h.maxZoom, bounds: [h.minLon, h.minLat, h.maxLon, h.maxLat], size: file.size, pm, credit: md.source === 'user import' ? md.attribution || md.name || 'Own map' : null };
   state.maps[name] = meta;
   return meta;
 }
@@ -1485,7 +1486,7 @@ function backupSheet() {
     ${areas.length ? areas.map((a) => `<div class="row"><div class="grow"><div class="title">${esc(a.name)}</div><div class="sub">up to zoom ${a.maxZoom} · ${(a.tiles || a.done || 0).toLocaleString()} tiles · ${gb(a.bytes)}</div></div><button class="btn sm" data-a="xa" data-id="${a.id}">⤓ Save as map file</button></div>`).join('') : '<div class="empty">No downloaded areas yet.</div>'}
     <div class="progress" id="xProg" hidden><div></div></div><p id="xTxt" class="note"></p>`, {
     // One button for everything saved here: the data backup (.json) and saved areas / map files (.pmtiles, .rrt).
-    b: backup, r: () => pickFile('.json,.pmtiles,.rrt,.thadamvoice,application/json,application/octet-stream', restoreFiles, true),
+    b: backup, r: () => pickFile('.json,.pmtiles,.rrt,.mbtiles,.tpkx,.thadamvoice,application/json,application/octet-stream', restoreFiles, true),
     xa: (id) => exportArea(state.areas.find((x) => x.id === id)),
   });
 }
@@ -1517,7 +1518,7 @@ async function restoreFiles(files) {
   const vs = files.filter((f) => /\.thadamvoice$/i.test(f.name));
   for (const f of vs) { try { const p = await readPack(f); await voices.save(p.name, p.clips); toast(`Voice "${p.name}" restored`, 4000); } catch (e) { toast(`Could not open ${f.name}: ${e.message}`, 6000); } }
   files = files.filter((f) => !vs.includes(f));
-  const maps = files.filter((f) => /\.(pmtiles|rrt)$/i.test(f.name)), other = files.filter((f) => !maps.includes(f));
+  const maps = files.filter((f) => /\.(pmtiles|rrt|mbtiles|tpkx)$/i.test(f.name)), other = files.filter((f) => !maps.includes(f));
   if (other.length) await importFiles(other);
   if (maps.length) await importMapFiles(maps);
 }
@@ -1567,7 +1568,8 @@ async function mapsSheet() {
       <div class="field"><label>Update source (GitHub repository “owner/name”)</label><input type="text" id="uRepo" value="${esc(S.updateRepo)}" placeholder="yourname/thadam"></div>
       <div class="field"><label>Access token (only for a private repository)</label><input type="text" id="uTok" value="${S.updateToken ? '••••••••' : ''}" placeholder="optional"></div>
       <div class="field"><label>Automatic updates</label>${segHtml('autoUpdate', [['wifi', 'On Wi-Fi'], ['any', 'Any connection'], ['off', 'Off']])}</div>
-      <div class="btns" style="margin-bottom:12px"><button class="primary" data-a="regions">🌍 Map regions</button><button class="btn" data-a="check">⟳ Check for updates now</button><button class="btn" data-a="import">📁 Import map files from USB</button></div>
+      <div class="btns" style="margin-bottom:12px"><button class="primary" data-a="regions">🌍 Map regions</button><button class="btn" data-a="check">⟳ Check for updates now</button><button class="btn" data-a="import">📁 Import map files</button></div>
+      <p class="note">Import also takes <b>your own image maps</b> (drone, survey or scanned maps) as <b>.mbtiles</b> or ArcGIS <b>.tpkx</b> tile packages. You confirm you own them or may use them; files whose credits show they come from Esri basemaps, Google, Bing or other map services are refused.</p>
       <p class="note">${state.update.msg || (S.lastUpdateCheck ? 'Last checked ' + new Date(S.lastUpdateCheck).toLocaleString() : 'Not checked yet')}</p>
       ${[...new Set([...(wantedRegions().has('ksa') ? Object.keys(packs.KINDS) : []), ...Object.keys(state.remote || {}).filter((k) => wantedRegions().has(state.remote[k].area || 'ksa')), ...Object.keys(inst)])].sort().map((k) => {
         const v = inst[k] || []; const r = state.remote?.[k];
@@ -1737,9 +1739,13 @@ function resumeAreaDownloads(reason) {
 async function importMapFiles(files) {
   files = files.filter(Boolean);
   if (!files.length) return;
+  // Own maps in other formats (MBTiles, ArcGIS tile packages) are converted, after a rights check.
+  for (const f of files.filter((x) => /\.(mbtiles|tpkx)$/i.test(x.name))) await importOwnMap(f);
+  files = files.filter((x) => !/\.(mbtiles|tpkx)$/i.test(x.name));
+  if (!files.length) return;
   const okExt = (f) => /\.(pmtiles|json|rrt)$/i.test(f.name);
   const bad = files.filter((f) => !okExt(f));
-  if (bad.length && !(await confirmBox(`${bad.map((f) => esc(f.name)).join(', ')} ${bad.length > 1 ? 'are' : 'is'} not a .pmtiles or .json map file. MBTiles must be converted first (see guide). Try anyway?`))) return;
+  if (bad.length && !(await confirmBox(`${bad.map((f) => esc(f.name)).join(', ')} ${bad.length > 1 ? 'are' : 'is'} not a .pmtiles or .json map file. Try anyway?`))) return;
   const done = [], failed = [];
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
@@ -1768,6 +1774,70 @@ async function importMapFiles(files) {
   if (!failed.length) state.lastImportFail = null;
   await loadMaps(); applyStyle(); updateNoMapHint();
   openSheet('Import finished', `${done.length ? `<p>✅ Installed:</p><ul>${done.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}${failed.length ? `<p class="warnbox">${failed.map(esc).join('<br>')}</p>` : ''}<p class="note">You can remove the USB stick now.</p><div class="btns"><button class="primary" data-a="ok">OK</button></div>`, { ok: () => { mapsTab = 'updates'; mapsSheet(); } });
+}
+
+/* ---------- own maps: MBTiles / ArcGIS tile packages (.tpkx) ---------- */
+async function importOwnMap(file) {
+  const isTpkx = /\.tpkx$/i.test(file.name);
+  openSheet('Your own map', `<p>Reading <b>${esc(file.name)}</b> (${gb(file.size)})…</p><div class="progress" id="iProg"><div></div></div><p class="note" id="iNote"></p>`);
+  const bar = (p) => { const b = document.querySelector('#iProg > div'); if (b) b.style.width = `${Math.round(p * 100)}%`; };
+  const note = (t) => { const n = $('iNote'); if (n) n.textContent = t; };
+  let info, cachePath = null, credits = '', allText = '', title = '';
+  try {
+    if (isTpkx) { info = await mapimport.tpkxInfo(file); credits = info.credits; allText = info.allText; title = info.title; }
+    else {
+      if (!native.isNative) throw new Error('MBTiles files can be imported in the Android app');
+      note('Copying the file into the app to read it…');
+      cachePath = `import-${Date.now()}.mbtiles`;
+      const uri = await native.copyToCache(file, cachePath, bar);
+      const r = await native.mbtilesInfo(uri);
+      const m = r.meta || {};
+      if (/pbf|mvt/i.test(m.format || '')) throw new Error('this is a vector map (street data, not pictures). Only image maps (satellite, drone, scanned or printed maps) can be imported');
+      info = { uri, count: r.count }; credits = [m.attribution, m.description].filter(Boolean).join(' · ').replace(/<[^>]+>/g, ' '); title = m.name || ''; allText = JSON.stringify(m);
+    }
+  } catch (e) {
+    if (cachePath) native.removeCache(cachePath);
+    return openSheet('Could not import', `<p class="warnbox">${esc(file.name)}: ${esc(e.message || e)}</p><div class="btns"><button class="primary" data-a="ok">OK</button></div>`, { ok: closeSheet });
+  }
+  const rc = mapimport.rightsCheck(`${allText} ${file.name}`);
+  if (rc.blocked) {
+    if (cachePath) native.removeCache(cachePath);
+    act.log('data', 'own map refused (credits name a restricted source)', { file: file.name });
+    return openSheet('This map can\'t be imported', `<p class="warnbox">The credits inside <b>${esc(file.name)}</b> say it comes from ${esc(rc.blocked)}.</p>
+      <p>Using it in En Thadam would break that company's terms, even with a paid account. Maps you made yourself (your own drone or survey pictures, scanned maps you own) can be imported.</p>
+      ${credits ? `<p class="note">Credits found in the file: ${esc(credits.slice(0, 300))}</p>` : ''}<div class="btns"><button class="primary" data-a="ok">OK</button></div>`, { ok: closeSheet });
+  }
+  const ok = await new Promise((res) => {
+    openSheet('Your own map', `<p><b>${esc(file.name)}</b>${title ? ` — ${esc(title)}` : ''} (${gb(file.size)})</p>
+      <p class="note">Credits found in the file: ${credits ? esc(credits.slice(0, 300)) : '<i>none</i>'}</p>
+      ${rc.mentionsEsri ? '<p class="warnbox">This file mentions Esri / ArcGIS. That is fine when ArcGIS was only the software used to make <b>your own</b> map. Esri\'s own basemaps (World Imagery, Streets, Topographic …) may not be used outside Esri apps, even with a paid account.</p>' : ''}
+      <div class="field"><label>Credit shown on the map</label><input type="text" id="omCredit" maxlength="120" value="${esc(credits.slice(0, 120) || 'Own map')}"></div>
+      <label class="toggle"><span><b>I made this map, or I have permission to use it in other apps.</b> It is not copied from Google, Bing, Esri basemaps or another map service.</span><input type="checkbox" id="omOk"></label>
+      <div class="btns"><button class="primary" data-a="go" id="omGo" disabled>Import</button><button class="btn" data-a="no">Cancel</button></div>
+      <p class="note">It is converted into an offline map on this phone and shown over the satellite layer where it has pictures. Nothing is uploaded.</p>`, {
+      go: () => res(true), no: () => res(false),
+    });
+    $('omOk').onchange = (e) => { $('omGo').disabled = !e.target.checked; };
+  });
+  const credit = ($('omCredit')?.value || 'Own map').trim();
+  if (!ok) { if (cachePath) native.removeCache(cachePath); return closeSheet(); }
+  const slug = (file.name.replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '-').slice(0, 40) || 'map').toLowerCase();
+  const name = `own-${slug}-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}.pmtiles`;
+  openSheet('Importing your map', `<p>Converting <b>${esc(file.name)}</b> into an offline map…</p><div class="progress" id="iProg"><div></div></div><p class="note" id="iNote">Keep En Thadam open.</p>`);
+  let total = info.count || 0;
+  try {
+    const src = isTpkx ? mapimport.tpkxTiles(file, info) : mapimport.mbtilesTiles(native, info.uri, (n) => { total = n; });
+    const res = await mapimport.writePmtiles(name, src, { metadata: { name: title || file.name, attribution: credit, source: 'user import', imported: new Date().toISOString(), rights_confirmed: true },
+      onProgress: (n) => { note(`${n.toLocaleString()}${total ? ` of ${total.toLocaleString()}` : ''} tiles…`); if (total) bar(n / total); } });
+    await registerMap(name); await loadMaps(); applyStyle();
+    act.log('data', 'own map imported', { file: file.name, tiles: res.tiles, zoom: `${res.minZoom}-${res.maxZoom}` });
+    openSheet('Map imported', `<p>✅ <b>${esc(file.name)}</b> is now an offline map: ${res.tiles.toLocaleString()} tiles, zoom ${res.minZoom}–${res.maxZoom}.</p><p class="note">It shows over the satellite pictures where it covers. Remove it any time under Maps → Updates.</p><div class="btns"><button class="primary" data-a="go">Show it on the map</button><button class="btn" data-a="ok">OK</button></div>`, {
+      go: () => { closeSheet(); map.fitBounds([[res.bounds[0], res.bounds[1]], [res.bounds[2], res.bounds[3]]], { padding: 40, duration: 0 }); }, ok: closeSheet,
+    });
+  } catch (e) {
+    act.log('error', 'own map import failed', { file: file.name, err: String(e?.message || e) });
+    openSheet('Could not import', `<p class="warnbox">${esc(file.name)}: ${esc(e.message || e)}</p><div class="btns"><button class="primary" data-a="ok">OK</button></div>`, { ok: closeSheet });
+  } finally { if (cachePath) native.removeCache(cachePath); }
 }
 
 /* ---------- Tools ---------- */
@@ -3045,7 +3115,7 @@ async function boot() {
   // Keep the map credits folded into the (i) button so they don't cover the map on phones.
   map.once('load', () => document.querySelectorAll('.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show')));
   updateNoMapHint();
-  window.__thadam = { voices, voicesSheet, copyForCar, carStyle, setNavCompact, remote, refreshRemote, onBackButton, sheetBack, appUpdateSheet, startRoute, onFix, setTrackFocus, emergencyNumbers, roughCountry, moreSheet, matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
+  window.__thadam = { importOwnMap, voices, voicesSheet, copyForCar, carStyle, setNavCompact, remote, refreshRemote, onBackButton, sheetBack, appUpdateSheet, startRoute, onFix, setTrackFocus, emergencyNumbers, roughCountry, moreSheet, matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
 
   // Log map errors as readable text (default handler prints "[object Object]" in Android logs).
   let mapErrs = 0;

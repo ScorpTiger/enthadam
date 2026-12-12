@@ -42,6 +42,10 @@ En Thadam uses the microphone only when you tap **Record** on the voice recordin
 
 The voice recording web page (scorptiger.github.io/enthadam/record.html) works the same way: recording happens in your browser, nothing is uploaded, and the voice file it makes is shared only by you. If you record a child's voice, please do it with the parent's or guardian's agreement.
 
+## Your own map files
+
+Map files you import (.pmtiles, .mbtiles, .tpkx) are converted and kept on your phone only; they are never uploaded. You are responsible for having the right to use them: En Thadam reads the credits inside a file and refuses files that say they come from map services whose terms forbid use in other apps.
+
 ## Convoy
 
 The convoy feature shares your position with your group over your own LoRa radio (Meshtastic). En Thadam itself does not send convoy positions over the internet. If you set up your Meshtastic radios to forward messages over the internet (MQTT), that is done by the radios and the Meshtastic network, under their own terms.

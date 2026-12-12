@@ -343,6 +343,39 @@ public class ThadamNativePlugin extends Plugin {
     @PluginMethod
     public void dlCancel(PluginCall call) { Downloader.cancelled.put(call.getString("id", ""), true); call.resolve(); }
 
+    /** MBTiles import: the file's description (metadata table) and how many tiles it has. */
+    @PluginMethod
+    public void mbtilesInfo(PluginCall call) {
+        String path = call.getString("path", "");
+        if (path.startsWith("file://")) path = android.net.Uri.parse(path).getPath();
+        try (android.database.sqlite.SQLiteDatabase db = android.database.sqlite.SQLiteDatabase.openDatabase(path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY)) {
+            JSObject meta = new JSObject();
+            try (android.database.Cursor c = db.rawQuery("SELECT name, value FROM metadata", null)) { while (c.moveToNext()) meta.put(c.getString(0), c.getString(1)); } catch (Exception ignored) {}
+            long n = 0;
+            try (android.database.Cursor c = db.rawQuery("SELECT COUNT(*) FROM tiles", null)) { if (c.moveToFirst()) n = c.getLong(0); }
+            JSObject r = new JSObject(); r.put("meta", meta); r.put("count", n); call.resolve(r);
+        } catch (Exception e) { call.reject("This is not a readable MBTiles file (" + e.getMessage() + ")"); }
+    }
+
+    /** MBTiles import: a batch of tiles {z, x, y (TMS), d: base64}. */
+    @PluginMethod
+    public void mbtilesRead(PluginCall call) {
+        String path = call.getString("path", "");
+        if (path.startsWith("file://")) path = android.net.Uri.parse(path).getPath();
+        int off = call.getInt("offset", 0), lim = Math.min(500, call.getInt("limit", 300));
+        try (android.database.sqlite.SQLiteDatabase db = android.database.sqlite.SQLiteDatabase.openDatabase(path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
+             android.database.Cursor c = db.rawQuery("SELECT zoom_level, tile_column, tile_row, tile_data FROM tiles LIMIT " + lim + " OFFSET " + off, null)) {
+            com.getcapacitor.JSArray arr = new com.getcapacitor.JSArray();
+            while (c.moveToNext()) {
+                byte[] d = c.getBlob(3);
+                if (d == null) continue;
+                JSObject t = new JSObject(); t.put("z", c.getInt(0)); t.put("x", c.getInt(1)); t.put("y", c.getInt(2));
+                t.put("d", android.util.Base64.encodeToString(d, android.util.Base64.NO_WRAP)); arr.put(t);
+            }
+            JSObject r = new JSObject(); r.put("tiles", arr); call.resolve(r);
+        } catch (Exception e) { call.reject("Could not read the MBTiles tiles (" + e.getMessage() + ")"); }
+    }
+
     /** The phone app answers the car map's imagery and terrain requests (see CarTiles). */
     @PluginMethod
     public void carTilesReady(PluginCall call) {

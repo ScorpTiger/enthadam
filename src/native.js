@@ -121,6 +121,21 @@ export const native = {
   openFile(path, mime = 'application/pdf') { return ThadamNative.openFile({ path, mime }); },
 
   /** Voice guidance through the device's own text-to-speech engine (no download needed). */
+  mbtilesInfo: (path) => ThadamNative.mbtilesInfo({ path }),
+  mbtilesRead: (path, offset, limit) => ThadamNative.mbtilesRead({ path, offset, limit }),
+  /** Copy a picked file into the app cache (for files the phone itself must open, like MBTiles). Returns file:// path. */
+  async copyToCache(file, path, onProgress) {
+    const CH = 8 * 1024 * 1024;
+    const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+    for (let at = 0; at < file.size; at += CH) {
+      const data = b64(new Uint8Array(await file.slice(at, at + CH).arrayBuffer()));
+      if (at === 0) await Filesystem.writeFile({ path, directory: Directory.Cache, data });
+      else await Filesystem.appendFile({ path, directory: Directory.Cache, data });
+      onProgress?.(Math.min(1, (at + CH) / file.size));
+    }
+    return (await Filesystem.getUri({ path, directory: Directory.Cache })).uri;
+  },
+  removeCache: (path) => Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {}),
   /** Recorded-voice playback: items [{file}|{text}] in order (Android). */
   async playVoice(items, lang = 'en', rate = 1) { if (isNative && Capacitor.getPlatform() === 'android') { try { await ThadamNative.playVoice({ items, lang, rate }); } catch { /* */ } } },
   async speak(text, lang = 'en', rate = 1) {
