@@ -38,6 +38,8 @@ import org.maplibre.android.maps.MapLibreMapOptions;
 import org.maplibre.android.maps.MapView;
 import org.maplibre.android.maps.Style;
 import org.maplibre.android.style.layers.CircleLayer;
+import org.maplibre.android.style.layers.FillExtrusionLayer;
+import org.maplibre.android.style.expressions.Expression;
 import org.maplibre.android.style.layers.LineLayer;
 import org.maplibre.android.style.layers.Property;
 import org.maplibre.android.style.layers.PropertyFactory;
@@ -72,6 +74,10 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     private String tintApplied = "";
     private boolean follow = true, qibla = false;
     private double zoom = 15;
+    /** The fly-in from the world view when the car map opens: done once, and nothing else moves the camera meanwhile. */
+    private boolean introDone = false;
+    private long introUntil = 0;
+    private double lastHeading = 0;
     private Location last;
     private final Rect visible = new Rect();
     private LocationManager lm;
@@ -152,6 +158,7 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     public void attach(android.view.Surface surface, int w, int h, int dpi) {
         prepareAssets(ctx);
         release();
+        introDone = false; vehKey = "";
         DisplayManager dm = ctx.getSystemService(DisplayManager.class);
         display = dm.createVirtualDisplay("En ThadamCarMap", w, h, dpi, surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY);
         presentation = new Presentation(ctx, display.getDisplay());
@@ -178,6 +185,11 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
         mapView.getMapAsync(m -> {
             map = m;
             m.getUiSettings().setAllGesturesEnabled(false);
+            // Start on the world view; the camera flies in to the car once the map and a position are ready.
+            Location start = last;
+            m.moveCamera(CameraUpdateFactory.newCameraPosition(new CameraPosition.Builder()
+                .target(start != null ? new LatLng(start.getLatitude(), start.getLongitude()) : new LatLng(24.0, 45.0)).zoom(2.2).tilt(0).bearing(0).build()));
+            m.addOnCameraMoveListener(this::drawVehicle);
             loadStyle();
         });
     }
@@ -198,8 +210,11 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
             style.addLayer(new LineLayer("rm-qibla", "rm-qibla").withProperties(PropertyFactory.lineColor("#1fbf6a"), PropertyFactory.lineWidth(5f), PropertyFactory.lineDasharray(new Float[] { 3f, 2f })));
             style.addLayer(new CircleLayer("rm-pts", "rm-pts").withProperties(PropertyFactory.circleRadius(9f), PropertyFactory.circleColor(org.maplibre.android.style.expressions.Expression.get("color")), PropertyFactory.circleStrokeColor("#ffffff"), PropertyFactory.circleStrokeWidth(3f)));
             style.addLayer(new SymbolLayer("rm-pts-label", "rm-pts").withProperties(PropertyFactory.textField(org.maplibre.android.style.expressions.Expression.get("name")), PropertyFactory.textFont(new String[] { "NotoSansMedium" }), PropertyFactory.textSize(16f), PropertyFactory.textOffset(new Float[] { 0f, 1.4f }), PropertyFactory.textAnchor(Property.TEXT_ANCHOR_TOP), PropertyFactory.textColor("#ffffff"), PropertyFactory.textHaloColor("#000000"), PropertyFactory.textHaloWidth(2f), PropertyFactory.textAllowOverlap(true)));
-            style.addLayer(new CircleLayer("rm-me-halo", "rm-me").withProperties(PropertyFactory.circleRadius(20f), PropertyFactory.circleColor("#1e88ff"), PropertyFactory.circleOpacity(0.25f)));
+            style.addSource(new GeoJsonSource("rm-me3d"));
+            style.addLayer(new CircleLayer("rm-me-halo", "rm-me").withProperties(PropertyFactory.circleRadius(30f), PropertyFactory.circleColor("#2f9bff"), PropertyFactory.circleOpacity(0.25f), PropertyFactory.circleBlur(0.6f), PropertyFactory.circlePitchAlignment(Property.CIRCLE_PITCH_ALIGNMENT_MAP)));
             style.addLayer(new CircleLayer("rm-me", "rm-me").withProperties(PropertyFactory.circleRadius(10f), PropertyFactory.circleColor("#1e88ff"), PropertyFactory.circleStrokeColor("#ffffff"), PropertyFactory.circleStrokeWidth(4f)));
+            // The vehicle in 3D, like on the phone (the blue dot stays only for the arrow and dot choices).
+            style.addLayer(new FillExtrusionLayer("rm-me3d", "rm-me3d").withProperties(PropertyFactory.fillExtrusionColor(Expression.get("color")), PropertyFactory.fillExtrusionBase(Expression.get("base")), PropertyFactory.fillExtrusionHeight(Expression.get("top")), PropertyFactory.fillExtrusionOpacity(1f), PropertyFactory.fillExtrusionVerticalGradient(true)));
             onCarState(CarState.get());
             onPosition();
             if (qibla) updateQibla();
@@ -236,7 +251,7 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     @Override public void onSurfaceDestroyed(@NonNull SurfaceContainer sc) { release(); }
     @Override public void onScroll(float dx, float dy) {
         if (map == null) return;
-        follow = false;
+        follow = false; introUntil = 0;
         map.scrollBy(-dx, -dy);
     }
     @Override public void onScale(float fx, float fy, float factor) {
@@ -246,10 +261,11 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     }
 
     public void zoomBy(int d) {
+        introUntil = 0;
         zoom = Math.max(4, Math.min(19, (map != null ? map.getCameraPosition().zoom : zoom) + d));
         if (map != null) map.animateCamera(CameraUpdateFactory.zoomTo(zoom), 300);
     }
-    public void recenter() { follow = true; onPosition(); }
+    public void recenter() { follow = true; introUntil = 0; onPosition(); }
 
     public void setQibla(boolean on) { if (on != qibla) toggleQibla(); }
     public String styleInfo() { return (map == null ? "no map" : map.getStyle() == null ? "style loading" : "style ok, layers=" + map.getStyle().getLayers().size() + ", labels=" + labelCount() + ", font=" + new File(carDir(ctx), "fonts/NotoSansRegular/0-255.pbf").length() + ", zoom=" + map.getCameraPosition().zoom + ", loaded=" + map.getStyle().isFullyLoaded()) + ", idle=" + idleCount + (lastError.isEmpty() ? "" : ", error=" + lastError); }
@@ -305,14 +321,41 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
     private void onPosition() {
         if (infoView != null && last != null) infoView.setFix(last);
         if (map == null || last == null || map.getStyle() == null) return;
+        if (last.hasBearing() && last.getSpeed() > 1) lastHeading = last.getBearing();
         GeoJsonSource me = map.getStyle().getSourceAs("rm-me");
         if (me != null) me.setGeoJson("{\"type\":\"Point\",\"coordinates\":[" + last.getLongitude() + "," + last.getLatitude() + "]}");
-        if (follow) {
-            CameraPosition.Builder cp = new CameraPosition.Builder().target(new LatLng(last.getLatitude(), last.getLongitude())).zoom(map.getCameraPosition().zoom > 0 ? map.getCameraPosition().zoom : zoom).tilt(45);
+        drawVehicle();
+        long now = System.currentTimeMillis();
+        if (!introDone) {
+            // Fly in from the world view to the car: a slow zoom with the map tilting as it lands.
+            introDone = true;
+            introUntil = now + 4200;
+            CameraPosition.Builder cp = new CameraPosition.Builder().target(new LatLng(last.getLatitude(), last.getLongitude())).zoom(zoom).tilt(45);
+            if (last.hasBearing() && last.getSpeed() > 2) cp.bearing(last.getBearing());
+            map.animateCamera(CameraUpdateFactory.newCameraPosition(cp.build()), 4000);
+        } else if (follow && now > introUntil) {
+            CameraPosition.Builder cp = new CameraPosition.Builder().target(new LatLng(last.getLatitude(), last.getLongitude())).zoom(map.getCameraPosition().zoom > 3 ? map.getCameraPosition().zoom : zoom).tilt(45);
             if (last.hasBearing() && last.getSpeed() > 2) cp.bearing(last.getBearing());
             map.easeCamera(CameraUpdateFactory.newCameraPosition(cp.build()), 900);
         }
         if (qibla) updateQibla();
+    }
+
+    /** The 3D vehicle, sized for the current zoom (redrawn as the camera moves). */
+    private String vehKey = "";
+    private void drawVehicle() {
+        if (map == null || last == null || map.getStyle() == null) return;
+        JSONObject s = CarState.get();
+        String type = s.optString("vehicle", "cruiser"), color = s.optString("vehicleColor", "#f4f4f2");
+        double z = map.getCameraPosition().zoom;
+        boolean use3d = CarModel.has3D(type) && z >= 7;
+        String key = use3d ? type + color + Math.round(z * 20) + last.getLongitude() + last.getLatitude() + Math.round(lastHeading) : "off";
+        if (key.equals(vehKey)) return;
+        vehKey = key;
+        GeoJsonSource src = map.getStyle().getSourceAs("rm-me3d");
+        if (src != null) src.setGeoJson(use3d ? CarModel.geojson(type, color, last.getLongitude(), last.getLatitude(), lastHeading, CarModel.scaleFor(type, last.getLatitude(), z, 76)) : "{\"type\":\"FeatureCollection\",\"features\":[]}");
+        org.maplibre.android.style.layers.Layer dot = map.getStyle().getLayer("rm-me");
+        if (dot != null) dot.setProperties(PropertyFactory.visibility(use3d ? Property.NONE : Property.VISIBLE));
     }
 
     @Override public void onCarState(JSONObject s) {
@@ -323,6 +366,7 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
             if (map == null || map.getStyle() == null) return;
             try {
                 if (s.optBoolean("styleChanged") || !wantedTheme().equals(themeLoaded)) { loadStyle(); return; }
+                drawVehicle();
                 setLine("rm-route", s.optJSONArray("route"));
                 setLine("rm-track", s.optJSONArray("track"));
                 setLine("rm-join", s.optJSONArray("join"));
@@ -389,28 +433,32 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
         }
     }
 
-    /** Speed, heading, altitude and the trip numbers, drawn in the lower-left corner of the car map. */
+    /**
+     * Speed, heading and altitude in one slim strip along the bottom edge of the map, beside the car's own
+     * trip card, so the view ahead stays clear. Turn, distance and arrival time are in the car's own cards;
+     * an off-track warning is added to the strip only when it matters.
+     */
     static class InfoView extends View {
         private final Rect area = new Rect();
         private Location fix;
         private JSONObject st = new JSONObject();
-        private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG), big = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG), lab = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG), big = new Paint(Paint.ANTI_ALIAS_FLAG), val = new Paint(Paint.ANTI_ALIAS_FLAG), lab = new Paint(Paint.ANTI_ALIAS_FLAG), sep = new Paint(Paint.ANTI_ALIAS_FLAG);
         InfoView(Context c) {
             super(c);
-            bg.setColor(Color.argb(215, 24, 22, 20));
-            big.setColor(Color.WHITE); big.setTextSize(54); big.setFakeBoldText(true);
-            small.setColor(Color.WHITE); small.setTextSize(28); small.setFakeBoldText(true);
-            lab.setColor(Color.argb(200, 220, 210, 195)); lab.setTextSize(20);
+            bg.setColor(Color.argb(165, 20, 18, 16));
+            big.setColor(Color.WHITE); big.setTextSize(38); big.setFakeBoldText(true);
+            val.setColor(Color.WHITE); val.setTextSize(26); val.setFakeBoldText(true);
+            lab.setColor(Color.argb(200, 220, 210, 195)); lab.setTextSize(19);
+            sep.setColor(Color.argb(90, 255, 255, 255)); sep.setStrokeWidth(2);
         }
         void setArea(Rect r) { area.set(r); postInvalidate(); }
         void setFix(Location l) { fix = l; postInvalidate(); }
         void setState(JSONObject s) { st = s; postInvalidate(); }
         private static final String[] CARD = { "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW" };
-        private String dist(double m, boolean imp) {
+        static String dist(double m, boolean imp) {
             if (imp) { double mi = m / 1609.344; return mi < 0.2 ? Math.round(m * 3.28084) + " ft" : (mi < 10 ? String.format(java.util.Locale.US, "%.1f", mi) : String.valueOf(Math.round(mi))) + " mi"; }
             return m < 1000 ? Math.round(m) + " m" : (m < 10000 ? String.format(java.util.Locale.US, "%.1f", m / 1000) : String.valueOf(Math.round(m / 1000))) + " km";
         }
-        private static String dur(double s) { long m = Math.round(s / 60); return m < 60 ? m + " min" : (m / 60) + " h " + (m % 60) + " min"; }
         @Override protected void onDraw(@NonNull Canvas c) {
             Rect a = area.isEmpty() ? new Rect(0, 0, getWidth(), getHeight()) : area;
             boolean imp = "imperial".equals(st.optString("units"));
@@ -420,37 +468,38 @@ public class CarMapRenderer implements SurfaceCallback, CarState.Listener {
             double head = fresh && !pf.isNull("heading") ? pf.optDouble("heading", -1) : (fix != null && fix.hasBearing() && fix.getSpeed() > 1 ? fix.getBearing() : -1);
             double alt = fresh && !pf.isNull("alt") ? pf.optDouble("alt", Double.NaN) : (fix != null && fix.hasAltitude() ? fix.getAltitude() : Double.NaN);
             if (spd < 0 && head < 0 && Double.isNaN(alt)) return;
-            java.util.List<String[]> rows = new java.util.ArrayList<>(); // {label, value, colour}
-            String sp = spd < 0 ? "—" : String.valueOf(Math.round(imp ? spd * 2.23694 : spd * 3.6));
-            rows.add(new String[] { "HEADING", head < 0 ? "—" : Math.round(head) + "° " + CARD[(int) Math.round(head / 22.5) % 16], "" });
-            rows.add(new String[] { "ALTITUDE", Double.isNaN(alt) ? "—" : imp ? Math.round(alt * 3.28084) + " ft" : Math.round(alt) + " m", "" });
+            // Segments: {label, value, colour}
+            java.util.List<String[]> seg = new java.util.ArrayList<>();
+            seg.add(new String[] { "HEADING", head < 0 ? "—" : Math.round(head) + "° " + CARD[(int) Math.round(head / 22.5) % 16], "" });
+            seg.add(new String[] { "ALT", Double.isNaN(alt) ? "—" : imp ? Math.round(alt * 3.28084) + " ft" : Math.round(alt) + " m", "" });
             JSONObject n = st.optJSONObject("nav");
-            if (n != null && n.optBoolean("active")) {
-                rows.add(new String[] { "TO GO", dist(n.optDouble("dist", 0), imp), "" });
-                if (n.has("eta") && !n.isNull("eta")) rows.add(new String[] { "ETA", dur(n.optDouble("eta")), "" });
-                if (n.has("joinLeft") && !n.optBoolean("onTrack")) {
-                    rows.add(new String[] { "BACK TO TRACK", dist(n.optDouble("joinLeft"), imp) + " via tracks", "#ff8ae6" });
-                } else if (n.has("off") && !n.isNull("off")) {
-                    double off = n.optDouble("off");
-                    boolean on = n.optBoolean("onTrack");
-                    rows.add(new String[] { on ? "TRACK" : "STEER " + n.optString("side", "").toUpperCase(java.util.Locale.US), on ? "on track" : ("left".equals(n.optString("side")) ? "◀ " : "") + dist(off, imp) + ("right".equals(n.optString("side")) ? " ▶" : ""), n.optBoolean("offAlert") ? "#ff5a5f" : "" });
+            if (n != null && n.optBoolean("active") && !n.optBoolean("onTrack")) {
+                if (n.has("joinLeft")) seg.add(new String[] { "BACK TO TRACK", dist(n.optDouble("joinLeft"), imp), "#ff8ae6" });
+                else if (n.optBoolean("offAlert") && n.has("off") && !n.isNull("off")) {
+                    boolean left = "left".equals(n.optString("side"));
+                    seg.add(new String[] { "OFF TRACK", (left ? "◀ " : "") + dist(n.optDouble("off"), imp) + (left ? "" : " ▶"), "#ff5a5f" });
                 }
             }
-            float pad = 18, rowH = 58, w = 300, h = 86 + rows.size() * rowH + pad;
-            float x0 = a.left + 16, y0 = a.bottom - 16 - h;
-            if (y0 < a.top + 8) { y0 = a.top + 8; }
-            c.drawRoundRect(x0, y0, x0 + w, y0 + h, 22, 22, bg);
-            float y = y0 + pad + 50;
-            c.drawText(sp, x0 + pad, y, big);
-            c.drawText(imp ? "mph" : "km/h", x0 + pad + big.measureText(sp) + 10, y, lab);
-            y += 20;
-            for (String[] r : rows) {
-                c.drawText(r[0], x0 + pad, y + 22, lab);
-                small.setColor(r[2].isEmpty() ? Color.WHITE : Color.parseColor(r[2]));
-                c.drawText(r[1], x0 + pad, y + 52, small);
-                y += rowH;
+            String sp = spd < 0 ? "—" : String.valueOf(Math.round(imp ? spd * 2.23694 : spd * 3.6));
+            String unit = imp ? "mph" : "km/h";
+            float pad = 18, gap = 22, h = 62;
+            float w = pad + big.measureText(sp) + 6 + lab.measureText(unit);
+            for (String[] g : seg) w += gap * 2 + Math.max(lab.measureText(g[0]), val.measureText(g[1]));
+            w += pad;
+            w = Math.min(w, a.width() - 24);
+            float x0 = a.left + 12, y1 = a.bottom - 12, y0 = y1 - h;
+            c.drawRoundRect(x0, y0, x0 + w, y1, h / 2, h / 2, bg);
+            float x = x0 + pad, base = y0 + h / 2 + 13;
+            c.drawText(sp, x, base, big); x += big.measureText(sp) + 6;
+            c.drawText(unit, x, base, lab); x += lab.measureText(unit);
+            for (String[] g : seg) {
+                x += gap; c.drawLine(x, y0 + 14, x, y1 - 14, sep); x += gap;
+                c.drawText(g[0], x, y0 + 24, lab);
+                val.setColor(g[2].isEmpty() ? Color.WHITE : Color.parseColor(g[2]));
+                c.drawText(g[1], x, y0 + 52, val);
+                x += Math.max(lab.measureText(g[0]), val.measureText(g[1]));
             }
-            small.setColor(Color.WHITE);
+            val.setColor(Color.WHITE);
         }
     }
 }

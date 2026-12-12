@@ -325,6 +325,9 @@ if True:
         alive = bool(adb('shell', 'pidof', PKG).strip())
         r.update({'tiles': tiles, 'colours': var, 'crashLines': bad[:10], 'alive': alive})
         ok = (not r.get('error')) and 'style ok' in r.get('info', '') and not bad and alive and isinstance(var, int) and var > 400 and (tiles or {}).get('sent', 0) > 0
+        zm = re.search(r'zoom=([0-9.]+)', r.get('info', ''))
+        r['flewIn'] = bool(zm and float(zm.group(1)) >= 12)
+        ok = ok and r['flewIn']
         return (ok, r)
 
     @step('Android Auto: no crash or ANR from the app in logcat')

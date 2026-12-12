@@ -24,6 +24,7 @@ import { parseGPX, toGPX } from './gpx.js';
 import { native } from './native.js';
 import { Attitude, gaugeSVG } from './sensors.js';
 import { VEHICLES, HIKERS, COLORS, vehicleSVG, hikerSVG, markerFor } from './vehicle.js';
+import { attachCar3D } from './car3d.js';
 import * as act from './activity.js';
 import { RoadMatcher, BiasLearner } from './matcher.js';
 import { writePMTiles } from './pmwriter.js';
@@ -84,7 +85,7 @@ demSource.manager = new mlcontour.LocalDemManager({
 });
 demSource.setupMaplibre(maplibregl);
 
-let map, meMarker;
+let map, meMarker, car3d;
 
 function hybridize(lyr) {
   // Keep only roads and labels from the vector map, recoloured to read on top of imagery.
@@ -474,7 +475,7 @@ function onFix(f) {
   const wasFirst = !state.fix;
   state.fix = f;
   clearTimeout(staleTimer);
-  staleTimer = setTimeout(() => { setGpsPill('GPS LOST', ''); meMarker?.getElement().classList.add('stale'); }, 12000);
+  staleTimer = setTimeout(() => { setGpsPill('GPS LOST', ''); meMarker?.getElement().classList.add('stale'); car3d?.refresh(); }, 12000);
   meMarker?.getElement().classList.remove('stale');
   setGpsPill(S.demoGps ? 'DEMO GPS' : f.acc <= 20 ? 'GPS OK' : 'GPS WEAK', S.demoGps ? 'weak' : f.acc <= 20 ? 'ok' : 'weak');
 
@@ -485,6 +486,12 @@ function onFix(f) {
   }
   meMarker.setLngLat([f.lon, f.lat]);
   if (f.heading != null) meMarker.setRotation(f.heading);
+  // Tilted map: a 3D vehicle stands in for the flat marker picture.
+  if (!car3d) {
+    car3d = attachCar3D(map, () => ({ type: S.vehicleIcon || 'cruiser', color: S.vehicleColor, hide: S.activity === 'hike', stale: !!meMarker?.getElement().classList.contains('stale') }));
+    car3d.onChange = (on) => { if (meMarker) meMarker.getElement().style.visibility = on ? 'hidden' : ''; };
+  }
+  car3d.set(f.lon, f.lat, f.heading ?? meMarker.getRotation());
 
   // Odometer runs all the time (fuel range), not only while recording.
   if (f.acc <= 60) {
@@ -2256,6 +2263,7 @@ async function carSync() {
     track: thin(state.rec.points.map((p) => [p[0], p[1]]), 1500), points: pts,
     recording: state.rec.active, tripText: state.rec.active ? fmtDist(state.rec.dist, S.units) : '', units: S.units,
     fix: f ? { speed: f.speed ?? -1, heading: f.speed > 1 && f.heading != null ? f.heading : null, alt: f.alt ?? state.ground ?? null } : null,
+    vehicle: S.activity === 'hike' ? 'arrow' : S.vehicleIcon || 'cruiser', vehicleColor: S.vehicleColor || '#f4f4f2',
     night: !!S.night, redMode: !!S.redMode, tint: (TINTS[S.tint] || TINTS.red).c, tintDim: S.tintDim ?? 0.35,
   });
 }
@@ -2982,7 +2990,7 @@ function reportSheet() {
 }
 
 /* ---------- Settings ---------- */
-function refreshMeMarker() { if (!meMarker) return; const el = meMarker.getElement(); [el.innerHTML, el.className] = markerFor(S); }
+function refreshMeMarker() { if (!meMarker) return; const el = meMarker.getElement(); [el.innerHTML, el.className] = markerFor(S); car3d?.refresh(); }
 function iconPicker(label, p, list, draw, cur, color) {
   return `<div class="field"><label>${label}</label><div class="vpick" id="${p}Pick">${list.map(([k, n]) => `<button data-v="${k}" class="${cur === k ? 'on' : ''}" aria-label="${n}"><span>${draw(k)}</span><small>${n}</small></button>`).join('')}</div>
     <div class="seg tcolors" id="${p}Color" style="margin-top:8px">${COLORS.map((c) => `<button data-c="${c}" class="${c === color ? 'on' : ''}" aria-label="colour ${c}" style="color:${c}">●</button>`).join('')}<input type="color" id="${p}ColorAny" title="Any colour" value="${/^#[0-9a-f]{6}$/i.test(color || '') ? color : '#ffffff'}"></div></div>`;
@@ -3155,7 +3163,7 @@ async function boot() {
   // Keep the map credits folded into the (i) button so they don't cover the map on phones.
   map.once('load', () => document.querySelectorAll('.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show')));
   updateNoMapHint();
-  window.__thadam = { importOwnMap, voices, voicesSheet, copyForCar, carStyle, setNavCompact, remote, refreshRemote, onBackButton, sheetBack, appUpdateSheet, startRoute, onFix, setTrackFocus, emergencyNumbers, roughCountry, moreSheet, matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
+  window.__thadam = { get car3d() { return car3d; }, importOwnMap, voices, voicesSheet, copyForCar, carStyle, setNavCompact, remote, refreshRemote, onBackButton, sheetBack, appUpdateSheet, startRoute, onFix, setTrackFocus, emergencyNumbers, roughCountry, moreSheet, matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
 
   // Log map errors as readable text (default handler prints "[object Object]" in Android logs).
   let mapErrs = 0;

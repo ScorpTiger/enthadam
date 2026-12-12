@@ -58,6 +58,17 @@ public class MapScreen extends Screen implements CarState.Listener {
         return new CarIcon.Builder(IconCompat.createWithBitmap(b)).build();
     }
 
+    /** Zoom buttons: a plain plus and minus. */
+    private CarIcon signIcon(boolean plus) {
+        int sz = 96;
+        Bitmap b = Bitmap.createBitmap(sz, sz, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setColor(Color.WHITE); p.setStrokeWidth(12); p.setStrokeCap(Paint.Cap.ROUND);
+        c.drawLine(20, sz / 2f, sz - 20, sz / 2f, p);
+        if (plus) c.drawLine(sz / 2f, 20, sz / 2f, sz - 20, p);
+        return new CarIcon.Builder(IconCompat.createWithBitmap(b)).build();
+    }
+
     private static int maneuverType(String t, double angle) {
         switch (t) {
             case "left": return Maneuver.TYPE_TURN_NORMAL_LEFT;
@@ -101,8 +112,8 @@ public class MapScreen extends Screen implements CarState.Listener {
             .build();
         ActionStrip mapStrip = new ActionStrip.Builder()
             .addAction(Action.PAN)
-            .addAction(new Action.Builder().setIcon(arrowIcon(0, Color.WHITE)).setOnClickListener(() -> renderer.zoomBy(1)).build())
-            .addAction(new Action.Builder().setIcon(arrowIcon(180, Color.WHITE)).setOnClickListener(() -> renderer.zoomBy(-1)).build())
+            .addAction(new Action.Builder().setIcon(signIcon(true)).setOnClickListener(() -> renderer.zoomBy(1)).build())
+            .addAction(new Action.Builder().setIcon(signIcon(false)).setOnClickListener(() -> renderer.zoomBy(-1)).build())
             .build();
         NavigationTemplate.Builder b = new NavigationTemplate.Builder().setActionStrip(strip).setMapActionStrip(mapStrip);
         JSONObject n = CarState.get().optJSONObject("nav");
@@ -123,14 +134,8 @@ public class MapScreen extends Screen implements CarState.Listener {
                 java.util.TimeZone tz = java.util.TimeZone.getDefault();
                 b.setDestinationTravelEstimate(new TravelEstimate.Builder(distanceOf(dist, imperial()), DateTimeWithZone.create(arrive, tz)).setRemainingTimeSeconds((long) eta).build());
             }
-        } else {
-            JSONObject s = CarState.get();
-            String title = CarState.lastUpdate == 0 ? "En Thadam" : "En Thadam — free drive";
-            MessageInfo.Builder mi = new MessageInfo.Builder(title);
-            if (CarState.lastUpdate == 0) mi.setText("Open En Thadam on the phone once to show routes, your trip and the convoy here.");
-            else if (s.optBoolean("recording")) mi.setText("Recording trip · " + s.optString("tripText", ""));
-            b.setNavigationInfo(mi.build());
         }
+        // Free drive: no card over the map at all.
         return b.build();
     }
 }
