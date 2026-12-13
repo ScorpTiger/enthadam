@@ -5,6 +5,5 @@ release notes too. Write for the people using the app. For anything removed, alw
 Format:  - What was removed — Why: the reason
 -->
 ## New
-- Rename downloaded areas, restored area files and map files (✎ button); names are kept in the backup
 
 ## Removed

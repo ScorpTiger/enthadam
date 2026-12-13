@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 1.0.22 – 2026-12-13
+### New
+- Rename downloaded areas, restored area files and map files (✎ button); names are kept in the backup
+
 ## 1.0.21 – 2026-12-13
 ### New
 - Saved areas brought back from a backup now appear under Maps → Satellite & areas → Downloaded areas, with View and delete
