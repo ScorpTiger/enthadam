@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 1.0.21 – 2026-12-13
+### New
+- Saved areas brought back from a backup now appear under Maps → Satellite & areas → Downloaded areas, with View and delete
+- View (on downloaded areas and on every map file) zooms to the area and outlines exactly what is downloaded in yellow
+
 ## 1.0.18 – 2026-12-12
 ### New
 - Your vehicle stands up in 3D when the map is tilted, so it no longer looks like a flat picture when you turn the map
