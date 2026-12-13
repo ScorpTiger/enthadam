@@ -1533,7 +1533,7 @@ async function restoreBackup(b) {
   if (!(await confirmBox(`Restore backup from ${new Date(b.at).toLocaleString()}? Trips and waypoints are merged with what is on this device.`))) return;
   for (const t of b.tracks || []) { await store.put('tracks', t); if (!state.tracks.some((x) => x.id === t.id)) state.tracks.push(t); }
   for (const w of b.waypoints || []) { await store.put('waypoints', w); if (!state.waypoints.some((x) => x.id === w.id)) state.waypoints.push(w); }
-  for (const k of ['units', 'coordFormat', 'fields', 'fuelRange', 'pitchWarn', 'rollWarn', 'updateRepo', 'satSource', 'mapMode', 'lang', 'tankL', 'odometer', 'voice', 'tint', 'tintDim', 'roadSnap', 'gpsLearn', 'vehicleIcon', 'vehicleColor', 'vehicle3d', 'hikeIcon', 'hikeColor', 'tripPeople', 'tripDays', 'packSkip', 'roadRoute', 'avoidTracks', 'routingAsked', 'regions']) if (b.settings?.[k] != null) setS(k, b.settings[k]);
+  for (const k of ['units', 'coordFormat', 'fields', 'fuelRange', 'pitchWarn', 'rollWarn', 'updateRepo', 'satSource', 'mapMode', 'lang', 'tankL', 'odometer', 'voice', 'tint', 'tintDim', 'roadSnap', 'gpsLearn', 'vehicleIcon', 'vehicleColor', 'vehicle3d', 'hikeIcon', 'hikeColor', 'tripPeople', 'tripDays', 'packSkip', 'roadRoute', 'avoidTracks', 'routingAsked', 'regions', 'mapNames']) if (b.settings?.[k] != null) setS(k, b.settings[k]);
   // Fuel log, service checklist and trip checklist (backups from version 4.1 on).
   for (const [k, v] of Object.entries(b.kv || {})) {
     if (k === 'fuellog') { const cur = (await store.get('kv', 'fuellog')) || []; const ids = new Set(cur.map((x) => x.id)); await store.put('kv', [...cur, ...v.filter((x) => !ids.has(x.id))], 'fuellog'); }
@@ -1558,7 +1558,7 @@ function areaFiles() {
     // The name saved inside the file, else one made from the file name ("wadi-disah-20261213" → "Wadi disah · saved 13 Dec 2026").
     const fromKey = () => { const d = key.match(/-(\d{4})(\d{2})(\d{2})$/); const t = key.replace(/-\d{8}$/, '').replace(/-/g, ' '); return (t.charAt(0).toUpperCase() + t.slice(1)) + (d ? ` · saved ${new Date(+d[1], d[2] - 1, +d[3]).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''); };
     const title = (m.title && !/\.pmtiles$|^ksa-|^pk-|^[a-z0-9-]+$/.test(m.title) ? m.title : saved ? fromKey() : m.name.replace(/\.pmtiles$/i, '')).replace(/\s*\((sat|dem|satellite|terrain|imagery)\)\s*$/i, '');
-    const g = (groups[key] ||= { key, title, files: [], size: 0, bbox: null, own });
+    const g = (groups[key] ||= { key, title: S.mapNames?.[key] || title, files: [], size: 0, bbox: null, own });
     g.files.push(m); g.size += m.size;
     const b = m.bounds;
     g.bbox = g.bbox ? [Math.min(g.bbox[0], b[0]), Math.min(g.bbox[1], b[1]), Math.max(g.bbox[2], b[2]), Math.max(g.bbox[3], b[3])] : [...b];
@@ -1608,8 +1608,8 @@ async function mapsSheet() {
       <div class="btns" style="margin:14px 0"><button class="primary" data-a="area">⬇ Download this area for offline</button></div>
       <p class="note" id="cacheCount">Counting stored tiles…</p>
       <h3>Downloaded areas</h3>
-      ${(() => { const fa = areaFiles(); return fa.length ? fa.map((g) => `<div class="row"><div class="grow"><div class="title">${esc(g.title)}</div><div class="sub">${fileLayers(g)} · ${gb(g.size)} · ${g.own ? 'your own map file' : 'from a saved area file'}</div></div><button class="btn sm" data-a="fview" data-id="${esc(g.key)}">View</button><button class="btn sm danger" data-a="fdel" data-id="${esc(g.key)}">✕</button></div>`).join('') : ''; })()}
-      ${state.areas.length || areaFiles().length ? state.areas.map((a) => `<div class="row"><div class="grow"><div class="title">${esc(a.name)}</div><div class="sub">${a.layers.map((l) => (l === 'sat' ? 'imagery z' + a.maxZoom : 'terrain')).join(' + ')} · ${a.tiles.toLocaleString()} tiles · ${gb(a.bytes)} · ${new Date(a.updated || a.created).toLocaleDateString()}${a.failed ? ` · ${a.failed} missing` : ''}${a.status && a.status !== 'complete' ? ' · <b style="color:#ffb020">not finished</b>' : ''}</div></div><button class="btn sm" data-a="aview" data-id="${a.id}">View</button>${a.status && a.status !== 'complete' ? `<button class="primary sm" data-a="acont" data-id="${a.id}">▶ Continue</button>` : a.failed ? `<button class="primary sm" data-a="acont" data-id="${a.id}" title="Download only the missing tiles">⬇ Get missing</button>` : `<button class="btn sm" data-a="arefresh" data-id="${a.id}">Update</button>`}<button class="btn sm danger" data-a="adel" data-id="${a.id}">✕</button></div>`).join('') : '<div class="empty">No areas downloaded yet. Pan to where you will drive, then tap Download.</div>'}`,
+      ${(() => { const fa = areaFiles(); return fa.length ? fa.map((g) => `<div class="row"><div class="grow"><div class="title">${esc(g.title)}</div><div class="sub">${fileLayers(g)} · ${gb(g.size)} · ${g.own ? 'your own map file' : 'from a saved area file'}</div></div><button class="btn sm" data-a="fview" data-id="${esc(g.key)}">View</button><button class="btn sm" data-a="frename" data-id="${esc(g.key)}" title="Rename">✎</button><button class="btn sm danger" data-a="fdel" data-id="${esc(g.key)}">✕</button></div>`).join('') : ''; })()}
+      ${state.areas.length || areaFiles().length ? state.areas.map((a) => `<div class="row"><div class="grow"><div class="title">${esc(a.name)}</div><div class="sub">${a.layers.map((l) => (l === 'sat' ? 'imagery z' + a.maxZoom : 'terrain')).join(' + ')} · ${a.tiles.toLocaleString()} tiles · ${gb(a.bytes)} · ${new Date(a.updated || a.created).toLocaleDateString()}${a.failed ? ` · ${a.failed} missing` : ''}${a.status && a.status !== 'complete' ? ' · <b style="color:#ffb020">not finished</b>' : ''}</div></div><button class="btn sm" data-a="aview" data-id="${a.id}">View</button><button class="btn sm" data-a="arename" data-id="${a.id}" title="Rename">✎</button>${a.status && a.status !== 'complete' ? `<button class="primary sm" data-a="acont" data-id="${a.id}">▶ Continue</button>` : a.failed ? `<button class="primary sm" data-a="acont" data-id="${a.id}" title="Download only the missing tiles">⬇ Get missing</button>` : `<button class="btn sm" data-a="arefresh" data-id="${a.id}">Update</button>`}<button class="btn sm danger" data-a="adel" data-id="${a.id}">✕</button></div>`).join('') : '<div class="empty">No areas downloaded yet. Pan to where you will drive, then tap Download.</div>'}`,
     updates: `
       <p class="note">New map versions are built every month in the cloud. When this unit is online, En Thadam checks for them and installs them in the background. <b>The previous version is always kept</b>, so you still have full detail offline if a download fails or is incomplete.</p>
       <div class="field"><label>Update source (GitHub repository “owner/name”)</label><input type="text" id="uRepo" value="${esc(S.updateRepo)}" placeholder="yourname/thadam"></div>
@@ -1625,7 +1625,7 @@ async function mapsSheet() {
         return `<div class="row"><div class="grow"><div class="title">${packs.label(k)}</div><div class="sub">${v.length ? 'In use: ' + fmtVer(v[0]) + (v[1] ? ' · backup: ' + fmtVer(v[1]) : '') : 'Not installed'}${r ? ` · latest online: ${fmtVer(r.version)} (${gb(r.size)})` : ''}${skip ? ' · <b>not downloaded</b>' : ''}</div></div><label class="toggle mini" title="Download and update this pack"><input type="checkbox" data-pack="${k}" ${skip ? '' : 'checked'}></label></div>`;
       }).join('')}
       <h3>Files on this unit</h3>
-      ${files.length ? files.map((m) => `<div class="row"><div class="grow"><div class="title">${esc(m.name)}</div><div class="sub">${m.kind === 'routing' ? 'road directions' : `${m.kind} · zoom ${m.minZoom}–${m.maxZoom}`} · ${gb(m.size)}${S.baseMap === m.name ? ' · <b>ACTIVE</b>' : ''}</div></div>${m.bounds ? `<button class="btn sm" data-a="mview" data-id="${esc(m.name)}">View</button>` : ''}${m.kind === 'vector' && S.baseMap !== m.name ? `<button class="btn sm" data-a="usebase" data-id="${m.name}">Use</button>` : ''}<button class="btn sm danger" data-a="mdel" data-id="${m.name}">✕</button></div>`).join('') : '<div class="empty">No offline map files yet</div>'}
+      ${files.length ? files.map((m) => `<div class="row"><div class="grow"><div class="title">${esc(S.mapNames?.[m.name] || m.name)}</div><div class="sub">${S.mapNames?.[m.name] ? `${esc(m.name)} · ` : ''}${m.kind === 'routing' ? 'road directions' : `${m.kind} · zoom ${m.minZoom}–${m.maxZoom}`} · ${gb(m.size)}${S.baseMap === m.name ? ' · <b>ACTIVE</b>' : ''}</div></div>${m.bounds ? `<button class="btn sm" data-a="mview" data-id="${esc(m.name)}">View</button>` : ''}<button class="btn sm" data-a="mrename" data-id="${esc(m.name)}" title="Rename">✎</button>${m.kind === 'vector' && S.baseMap !== m.name ? `<button class="btn sm" data-a="usebase" data-id="${m.name}">Use</button>` : ''}<button class="btn sm danger" data-a="mdel" data-id="${m.name}">✕</button></div>`).join('') : '<div class="empty">No offline map files yet</div>'}
       <p class="note" id="mStore"></p>`,
   };
   openSheet('Maps & layers', `
@@ -1638,7 +1638,24 @@ async function mapsSheet() {
     area: () => areaSheet(),
     aview: (id) => { const a = state.areas.find((x) => x.id === id); showCoverage(a.bbox, a.name); },
     fview: (id) => { const g = areaFiles().find((x) => x.key === id); if (g) showCoverage(g.bbox, g.title); },
-    mview: (id) => { const m = state.maps[id]; if (m?.bounds) showCoverage(m.bounds, m.title || m.name); },
+    mview: (id) => { const m = state.maps[id]; if (m?.bounds) showCoverage(m.bounds, S.mapNames?.[id] || m.title || m.name); },
+    arename: async (id) => {
+      const a = state.areas.find((x) => x.id === id); if (!a) return;
+      const v = await prompt('Rename area', 'Name', a.name);
+      if (v) { a.name = v; await store.put('areas', a); act.log('data', `area renamed: ${v}`); }
+      mapsSheet();
+    },
+    frename: async (id) => {
+      const g = areaFiles().find((x) => x.key === id); if (!g) return;
+      const v = await prompt('Rename area', 'Name', g.title);
+      if (v != null) setS('mapNames', { ...(S.mapNames || {}), [id]: v || undefined });
+      mapsSheet();
+    },
+    mrename: async (id) => {
+      const v = await prompt('Rename map', 'Name (the file itself keeps its name)', S.mapNames?.[id] || state.maps[id]?.title || id);
+      if (v != null) setS('mapNames', { ...(S.mapNames || {}), [id]: v && v !== id ? v : undefined });
+      mapsSheet();
+    },
     fdel: async (id) => {
       const g = areaFiles().find((x) => x.key === id); if (!g) return;
       if (!(await confirmBox(`Delete the offline area “${esc(g.title)}” (${g.files.length} file${g.files.length > 1 ? 's' : ''}) from this unit?`))) return;
