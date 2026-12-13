@@ -1,0 +1,14 @@
+[
+ {
+  "test": "App starts natively (Capacitor, engine check)",
+  "ok": true,
+  "detail": "{'native': True, 'engine': True, 'ua': 'Chrome/113.0.5672.136', 'opfs': True, 'repo': 'ScorpTiger/enthadam'}",
+  "t": 21
+ },
+ {
+  "test": "v4: native helpers \u2014 app version/signing, voice engine, phone layout",
+  "ok": false,
+  "detail": "RuntimeError: no WebView devtools socket\npy\", line 139, in connect\n    return connect(port)\n           ^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 139, in connect\n    return connect(port)\n           ^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 140, in connect\n    raise RuntimeError('no WebView devtools socket')\nRuntimeError: no WebView devtools socket\n",
+  "t": 919
+ }
+]
