@@ -25,6 +25,7 @@ import { native } from './native.js';
 import { Attitude, gaugeSVG } from './sensors.js';
 import { VEHICLES, HIKERS, COLORS, vehicleSVG, hikerSVG, markerFor } from './vehicle.js';
 import { attachCar3D } from './car3d.js';
+window.__no3d = true;
 import * as act from './activity.js';
 import { RoadMatcher, BiasLearner } from './matcher.js';
 import { writePMTiles } from './pmwriter.js';
@@ -491,7 +492,7 @@ function onFix(f) {
     car3d = attachCar3D(map, () => ({ type: S.vehicleIcon || 'cruiser', color: S.vehicleColor, hide: S.activity === 'hike', stale: !!meMarker?.getElement().classList.contains('stale') }));
     car3d.onChange = (on) => { if (meMarker) meMarker.getElement().style.visibility = on ? 'hidden' : ''; };
   }
-  car3d.set(f.lon, f.lat, f.heading ?? meMarker.getRotation());
+  if (!window.__no3d) car3d.set(f.lon, f.lat, f.heading ?? meMarker.getRotation());
 
   // Odometer runs all the time (fuel range), not only while recording.
   if (f.acc <= 60) {
