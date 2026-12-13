@@ -1,6 +1,6 @@
 // 3D vehicle on the map. When the map is tilted, the flat top-down marker picture is swapped for a small
-// 3D model built from map extrusions, so it stands up like a real car whichever way the map is turned.
-// The model is drawn at a fixed size on screen (about the size of the flat marker) at every zoom.
+// 3D model, so it stands up like a real car whichever way the map is turned. The model is built from
+// plain page elements with CSS 3D (not the map's WebGL), at a fixed size on screen at every zoom.
 
 const MODELS = {
   // len, wid: footprint (m). body: top of the lower body. cab: [rear, front] of the cabin along the car,
@@ -51,56 +51,72 @@ export function parts(type, color) {
   return P;
 }
 
-/** Map features for the model at lon/lat, heading (degrees from north) and scale (map metres per car metre). */
-export function features(type, color, lon, lat, heading, scale) {
-  const h = ((heading || 0) * Math.PI) / 180, ch = Math.cos(h), sh = Math.sin(h);
-  const kx = 1 / (111320 * Math.cos((lat * Math.PI) / 180)), ky = 1 / 110574;
-  const pt = ([x, y]) => [lon + (x * ch + y * sh) * scale * kx, lat + (-x * sh + y * ch) * scale * ky];
-  return parts(type, color).map((p) => ({
-    type: 'Feature', properties: { base: p.base * scale, top: p.top * scale, color: p.col },
-    geometry: { type: 'Polygon', coordinates: [[...p.ring.map(pt), pt(p.ring[0])]] },
-  }));
-}
+function shadeFace(hex, f) { return /^#[0-9a-f]{6}$/i.test(hex) ? shade(hex, f) : hex; }
 
-/** Map metres per car metre so the model is `px` pixels long at this zoom (and never smaller than real size). */
-export function scaleFor(type, lat, zoom, px = 76) {
-  const mpp = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom);
-  return Math.max(1, (px * mpp) / (MODELS[type] || MODELS.cruiser).len);
+/** Page elements for the model: one 3D stage, each part a box of five faces (no bottom). k = pixels per metre. */
+export function buildModel(type, color, k = 13) {
+  const stage = document.createElement('div');
+  stage.className = 'car3d-stage';
+  const face = (w, h, tf, bg) => {
+    const d = document.createElement('div');
+    d.style.cssText = `position:absolute;left:0;top:0;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;transform-origin:0 0;transform:${tf};background:${bg}`;
+    stage.appendChild(d);
+  };
+  const halo = document.createElement('div'); halo.className = 'car3d-halo'; stage.appendChild(halo);
+  const shadow = document.createElement('div'); shadow.className = 'car3d-shadow';
+  const m = MODELS[type] || MODELS.cruiser;
+  shadow.style.cssText = `width:${(m.wid * k + 8).toFixed(0)}px;height:${(m.len * k + 8).toFixed(0)}px;margin:${(-(m.len * k + 8) / 2).toFixed(0)}px 0 0 ${(-(m.wid * k + 8) / 2).toFixed(0)}px`;
+  stage.appendChild(shadow);
+  for (const p of parts(type, color)) {
+    const xs = p.ring.map((q) => q[0]), ys = p.ring.map((q) => q[1]);
+    const x0 = Math.min(...xs) * k, x1 = Math.max(...xs) * k, Y0 = -Math.max(...ys) * k, Y1 = -Math.min(...ys) * k;
+    const w = x1 - x0, d = Y1 - Y0, B = p.base * k, h = (p.top - p.base) * k;
+    face(w, d, `translate3d(${x0}px,${Y0}px,${p.top * k}px)`, shadeFace(p.col, 0.12)); // roof / top
+    face(w, h, `translate3d(${x0}px,${Y0}px,${B}px) rotateX(90deg)`, shadeFace(p.col, -0.08)); // front
+    face(w, h, `translate3d(${x0}px,${Y1}px,${B}px) rotateX(90deg)`, shadeFace(p.col, -0.3)); // back
+    face(h, d, `translate3d(${x0}px,${Y0}px,${B}px) rotateY(-90deg)`, shadeFace(p.col, -0.22)); // left
+    face(h, d, `translate3d(${x1}px,${Y0}px,${B}px) rotateY(-90deg)`, shadeFace(p.col, -0.14)); // right
+  }
+  return stage;
 }
 
 /** Keeps the 3D vehicle on `map` in step with the position. `opts()` gives {type, color, stale, hide}. */
-export function attachCar3D(map, opts) {
-  let at = null;
-  const empty = { type: 'FeatureCollection', features: [] };
-  const ensure = () => {
-    if (!map.isStyleLoaded?.() && !map.getStyle?.()) return false;
-    if (!map.getSource('me3d')) {
-      try {
-        map.addSource('me3d', { type: 'geojson', data: empty });
-        map.addSource('me3d-pt', { type: 'geojson', data: empty });
-        map.addLayer({ id: 'me3d-halo', type: 'circle', source: 'me3d-pt', paint: { 'circle-radius': 40, 'circle-color': '#2f9bff', 'circle-opacity': 0.22, 'circle-blur': 0.6, 'circle-pitch-alignment': 'map' } });
-        map.addLayer({ id: 'me3d', type: 'fill-extrusion', source: 'me3d', paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
-      } catch { return false; }
-    }
-    return true;
-  };
-  const on3D = () => { const o = opts(); return !o.hide && has3D(o.type) && map.getPitch() > 12 && map.getZoom() >= 7; };
+export function attachCar3D(map, opts, maplibregl) {
+  let at = null, key = '', stage = null;
+  const el = document.createElement('div');
+  el.className = 'car3d';
+  el.style.display = 'none';
+  const marker = new maplibregl.Marker({ element: el, rotationAlignment: 'viewport', pitchAlignment: 'viewport' });
+  const on3D = () => { const o = opts(); return !!at && !o.hide && has3D(o.type) && map.getPitch() > 12; };
   const draw = () => {
-    const use = !!at && on3D();
-    if (!ensure()) return use;
+    const use = on3D();
+    el.style.display = use ? '' : 'none';
+    if (!use) return false;
     const o = opts();
-    const data = use ? { type: 'FeatureCollection', features: features(o.type, o.stale ? '#8a8a8a' : o.color, at.lon, at.lat, at.heading, scaleFor(o.type, at.lat, map.getZoom())) } : empty;
-    map.getSource('me3d').setData(data);
-    map.getSource('me3d-pt').setData(use ? { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [at.lon, at.lat] } } : empty);
-    return use;
+    const k2 = `${o.type}|${o.stale ? 'stale' : o.color}`;
+    if (k2 !== key || !stage) {
+      key = k2;
+      el.textContent = '';
+      stage = buildModel(o.type, o.stale ? '#8a8a8a' : o.color, 64 / (MODELS[o.type] || MODELS.cruiser).len);
+      el.appendChild(stage);
+    }
+    const rel = (at.heading || 0) - map.getBearing();
+    stage.style.transform = `rotateX(${map.getPitch().toFixed(1)}deg) rotateZ(${rel.toFixed(1)}deg)`;
+    return true;
   };
   let raf = 0;
   const soon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; api.onChange?.(draw()); }); };
-  map.on('zoom', soon); map.on('pitch', soon); map.on('styledata', soon);
+  map.on('rotate', soon); map.on('pitch', soon);
   const api = {
-    set(lon, lat, heading) { at = { lon, lat, heading: heading ?? at?.heading ?? 0 }; soon(); },
-    refresh: soon,
-    active: () => !!at && on3D(),
+    set(lon, lat, heading) {
+      at = { lon, lat, heading: heading ?? at?.heading ?? 0 };
+      marker.setLngLat([lon, lat]);
+      if (!marker._map) marker.addTo(map);
+      soon();
+    },
+    refresh: () => { key = ''; soon(); },
+    active: () => on3D(),
+    element: el,
     onChange: null,
   };
   return api;

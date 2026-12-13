@@ -488,7 +488,7 @@ function onFix(f) {
   if (f.heading != null) meMarker.setRotation(f.heading);
   // Tilted map: a 3D vehicle stands in for the flat marker picture.
   if (!car3d) {
-    car3d = attachCar3D(map, () => ({ type: S.vehicleIcon || 'cruiser', color: S.vehicleColor, hide: S.activity === 'hike', stale: !!meMarker?.getElement().classList.contains('stale') }));
+    car3d = attachCar3D(map, () => ({ type: S.vehicleIcon || 'cruiser', color: S.vehicleColor, hide: S.activity === 'hike', stale: !!meMarker?.getElement().classList.contains('stale') }), maplibregl);
     car3d.onChange = (on) => { if (meMarker) meMarker.getElement().style.visibility = on ? 'hidden' : ''; };
   }
   car3d.set(f.lon, f.lat, f.heading ?? meMarker.getRotation());
