@@ -87,7 +87,13 @@ export function attachCar3D(map, opts, maplibregl) {
   el.className = 'car3d';
   el.style.display = 'none';
   const marker = new maplibregl.Marker({ element: el, rotationAlignment: 'viewport', pitchAlignment: 'viewport' });
-  const on3D = () => { const o = opts(); return !!at && !o.hide && has3D(o.type) && map.getPitch() > 12; };
+  // Not while the app is in the background, nor for a moment after it comes back (the screen is being rebuilt).
+  let resumeAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { el.style.display = 'none'; api.onChange?.(false); }
+    else { resumeAt = Date.now() + 1500; setTimeout(soon, 1600); }
+  });
+  const on3D = () => { const o = opts(); return !!at && !o.hide && has3D(o.type) && map.getPitch() > 12 && !document.hidden && Date.now() >= resumeAt; };
   const draw = () => {
     const use = on3D();
     el.style.display = use ? '' : 'none';

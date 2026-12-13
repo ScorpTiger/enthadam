@@ -64,7 +64,7 @@ export const DEFAULTS = {
   showWaypoints: true,
   demoGps: false,
   lite: true,
-  vehicleIcon: 'cruiser', vehicleColor: null, hikeIcon: 'man', hikeColor: '#e8742a',
+  vehicleIcon: 'cruiser', vehicleColor: null, vehicle3d: true, hikeIcon: 'man', hikeColor: '#e8742a',
   mapMode: 'hybrid',        // hybrid (satellite + roads/labels) | satellite | topo
   terrain3d: false,
   hillshade: false,

@@ -488,7 +488,7 @@ function onFix(f) {
   if (f.heading != null) meMarker.setRotation(f.heading);
   // Tilted map: a 3D vehicle stands in for the flat marker picture.
   if (!car3d) {
-    car3d = attachCar3D(map, () => ({ type: S.vehicleIcon || 'cruiser', color: S.vehicleColor, hide: S.activity === 'hike', stale: !!meMarker?.getElement().classList.contains('stale') }), maplibregl);
+    car3d = attachCar3D(map, () => ({ type: S.vehicleIcon || 'cruiser', color: S.vehicleColor, hide: S.activity === 'hike' || S.vehicle3d === false, stale: !!meMarker?.getElement().classList.contains('stale') }), maplibregl);
     car3d.onChange = (on) => { if (meMarker) meMarker.getElement().style.visibility = on ? 'hidden' : ''; };
   }
   car3d.set(f.lon, f.lat, f.heading ?? meMarker.getRotation());
@@ -1533,7 +1533,7 @@ async function restoreBackup(b) {
   if (!(await confirmBox(`Restore backup from ${new Date(b.at).toLocaleString()}? Trips and waypoints are merged with what is on this device.`))) return;
   for (const t of b.tracks || []) { await store.put('tracks', t); if (!state.tracks.some((x) => x.id === t.id)) state.tracks.push(t); }
   for (const w of b.waypoints || []) { await store.put('waypoints', w); if (!state.waypoints.some((x) => x.id === w.id)) state.waypoints.push(w); }
-  for (const k of ['units', 'coordFormat', 'fields', 'fuelRange', 'pitchWarn', 'rollWarn', 'updateRepo', 'satSource', 'mapMode', 'lang', 'tankL', 'odometer', 'voice', 'tint', 'tintDim', 'roadSnap', 'gpsLearn', 'vehicleIcon', 'vehicleColor', 'hikeIcon', 'hikeColor', 'tripPeople', 'tripDays', 'packSkip', 'roadRoute', 'avoidTracks', 'routingAsked', 'regions']) if (b.settings?.[k] != null) setS(k, b.settings[k]);
+  for (const k of ['units', 'coordFormat', 'fields', 'fuelRange', 'pitchWarn', 'rollWarn', 'updateRepo', 'satSource', 'mapMode', 'lang', 'tankL', 'odometer', 'voice', 'tint', 'tintDim', 'roadSnap', 'gpsLearn', 'vehicleIcon', 'vehicleColor', 'vehicle3d', 'hikeIcon', 'hikeColor', 'tripPeople', 'tripDays', 'packSkip', 'roadRoute', 'avoidTracks', 'routingAsked', 'regions']) if (b.settings?.[k] != null) setS(k, b.settings[k]);
   // Fuel log, service checklist and trip checklist (backups from version 4.1 on).
   for (const [k, v] of Object.entries(b.kv || {})) {
     if (k === 'fuellog') { const cur = (await store.get('kv', 'fuellog')) || []; const ids = new Set(cur.map((x) => x.id)); await store.put('kv', [...cur, ...v.filter((x) => !ids.has(x.id))], 'fuellog'); }
@@ -3021,6 +3021,7 @@ function settingsSheet() {
     ${iconPicker('You on the map (hiking mode)', 'h', HIKERS, (t) => hikerSVG(t, S.hikeColor), S.hikeIcon || 'man', S.hikeColor || '#e8742a')}
     <label class="toggle"><span><b>Night-vision screen</b> (quick switch: ☾ button on the map)</span><input type="checkbox" id="sTintOn" ${S.redMode ? 'checked' : ''}></label>
     ${tintControls()}
+    <label class="toggle"><span><b>3D vehicle</b> when the map is tilted</span><input type="checkbox" id="s3dCar" ${S.vehicle3d !== false ? 'checked' : ''}></label>
     <label class="toggle"><span><b>Lite mode</b> — faster on car screens (fewer labels, no contours or 3D, lower drawing resolution)</span><input type="checkbox" id="sLite" ${S.lite ? 'checked' : ''}></label>
     <label class="toggle"><span><b>Voice guidance</b> — distances, arrival and warnings spoken aloud</span><input type="checkbox" id="sVoice" ${S.voice ? 'checked' : ''}></label>
     <div class="btns" style="margin:4px 0 10px"><button class="btn sm" data-a="vtest">🔊 Test voice</button><button class="btn sm" data-a="voices">🎙 Voices${S.voiceId ? ' (recorded)' : ''}</button></div>
@@ -3059,6 +3060,7 @@ function settingsSheet() {
   $('sTracks').onchange = (e) => setS('highlightTracks', e.target.checked, true);
   $('sHeat').onchange = (e) => setS('heatWarn', e.target.checked);
   $('sAct').onchange = (e) => { setS('activityLog', e.target.checked); act.setEnabled(e.target.checked); };
+  $('s3dCar').onchange = (e) => { setS('vehicle3d', e.target.checked); car3d?.refresh(); };
   $('sLite').onchange = (e) => { setS('lite', e.target.checked); if (e.target.checked) { setS('contours', false); setS('hillshade', false); setS('terrain3d', false); } toast('Restarting map…'); setTimeout(() => location.reload(), 600); };
   $('sDemo').onchange = (e) => { setS('demoGps', e.target.checked); gps.start(S.demoGps); toast(S.demoGps ? 'Demo GPS on' : 'Using real GPS'); };
 }
