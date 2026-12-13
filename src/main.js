@@ -279,7 +279,7 @@ async function registerMap(name) {
   if (!kind) kind = h.tileType === TileType.Mvt ? 'vector' : md.encoding === 'terrarium' ? 'terrain' : 'satellite';
   if (kind === 'map') kind = 'vector';
   if (h.tileType === TileType.Mvt) pmProtocol.add(pm);
-  const meta = { name, kind, version: packs.versionOf(name), minZoom: h.minZoom, maxZoom: h.maxZoom, bounds: [h.minLon, h.minLat, h.maxLon, h.maxLat], size: file.size, pm, credit: md.source === 'user import' ? md.attribution || md.name || 'Own map' : null };
+  const meta = { name, kind, version: packs.versionOf(name), minZoom: h.minZoom, maxZoom: h.maxZoom, bounds: [h.minLon, h.minLat, h.maxLon, h.maxLat], size: file.size, pm, title: typeof md.name === 'string' ? md.name : null, credit: md.source === 'user import' ? md.attribution || md.name || 'Own map' : null };
   state.maps[name] = meta;
   return meta;
 }
@@ -1546,6 +1546,45 @@ async function restoreBackup(b) {
 /* ---------- Maps, imagery, downloads, updates ---------- */
 const gb = (b) => (b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b > 1e6 ? (b / 1e6).toFixed(0) + ' MB' : Math.max(0, Math.round((b || 0) / 1e3)) + ' KB');
 let mapsTab = 'view';
+// Saved-area files (from a backup, or exported earlier) and own map files: listed with the downloaded areas.
+// Files of the same area (imagery + terrain) are shown as one row.
+function areaFiles() {
+  const groups = {};
+  for (const m of Object.values(state.maps)) {
+    if (!['satellite', 'terrain'].includes(m.kind)) continue;
+    const saved = /-area-/.test(m.name), own = !!m.credit;
+    if (!saved && !own) continue;
+    const key = saved ? m.name.replace(/^[a-z]+-(sat|dem|satellite|terrain)-area-/i, '').replace(/\.pmtiles$/i, '') : m.name;
+    // The name saved inside the file, else one made from the file name ("wadi-disah-20261213" → "Wadi disah · saved 13 Dec 2026").
+    const fromKey = () => { const d = key.match(/-(\d{4})(\d{2})(\d{2})$/); const t = key.replace(/-\d{8}$/, '').replace(/-/g, ' '); return (t.charAt(0).toUpperCase() + t.slice(1)) + (d ? ` · saved ${new Date(+d[1], d[2] - 1, +d[3]).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''); };
+    const title = (m.title && !/\.pmtiles$|^ksa-|^pk-|^[a-z0-9-]+$/.test(m.title) ? m.title : saved ? fromKey() : m.name.replace(/\.pmtiles$/i, '')).replace(/\s*\((sat|dem|satellite|terrain|imagery)\)\s*$/i, '');
+    const g = (groups[key] ||= { key, title, files: [], size: 0, bbox: null, own });
+    g.files.push(m); g.size += m.size;
+    const b = m.bounds;
+    g.bbox = g.bbox ? [Math.min(g.bbox[0], b[0]), Math.min(g.bbox[1], b[1]), Math.max(g.bbox[2], b[2]), Math.max(g.bbox[3], b[3])] : [...b];
+  }
+  return Object.values(groups).sort((a, b) => a.title.localeCompare(b.title));
+}
+const fileLayers = (g) => g.files.map((m) => (m.kind === 'terrain' ? 'terrain' : `imagery z${m.maxZoom}`)).join(' + ');
+// View: fly to the area and outline what it covers, so you can see exactly where it was downloaded.
+let coverageTimer;
+function showCoverage(bbox, label) {
+  closeSheet(); unfollow();
+  const [w, sth, e, n] = bbox;
+  const ring = [[w, sth], [e, sth], [e, n], [w, n], [w, sth]];
+  const data = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { label }, geometry: { type: 'Polygon', coordinates: [ring] } }] };
+  const ensure = () => {
+    if (map.getSource('coverage')) return map.getSource('coverage').setData(data);
+    map.addSource('coverage', { type: 'geojson', data });
+    map.addLayer({ id: 'coverage-fill', type: 'fill', source: 'coverage', paint: { 'fill-color': '#ffd60a', 'fill-opacity': 0.12 } });
+    map.addLayer({ id: 'coverage-line', type: 'line', source: 'coverage', paint: { 'line-color': '#ffd60a', 'line-width': 3, 'line-dasharray': [2, 1] } });
+  };
+  try { ensure(); } catch { /* style still loading */ }
+  map.fitBounds([[w, sth], [e, n]], { padding: 50, maxZoom: 16, duration: 1200 });
+  toast(`${label}: the yellow outline shows the downloaded area`, 6000);
+  clearTimeout(coverageTimer);
+  coverageTimer = setTimeout(() => { for (const id of ['coverage-line', 'coverage-fill']) if (map.getLayer(id)) map.removeLayer(id); if (map.getSource('coverage')) map.removeSource('coverage'); }, 20000);
+}
 async function mapsSheet() {
   const inst = installedVersions();
   const files = Object.values(state.maps).sort((a, b) => a.kind.localeCompare(b.kind) || b.version.localeCompare(a.version));
@@ -1569,7 +1608,8 @@ async function mapsSheet() {
       <div class="btns" style="margin:14px 0"><button class="primary" data-a="area">⬇ Download this area for offline</button></div>
       <p class="note" id="cacheCount">Counting stored tiles…</p>
       <h3>Downloaded areas</h3>
-      ${state.areas.length ? state.areas.map((a) => `<div class="row"><div class="grow"><div class="title">${esc(a.name)}</div><div class="sub">${a.layers.map((l) => (l === 'sat' ? 'imagery z' + a.maxZoom : 'terrain')).join(' + ')} · ${a.tiles.toLocaleString()} tiles · ${gb(a.bytes)} · ${new Date(a.updated || a.created).toLocaleDateString()}${a.failed ? ` · ${a.failed} missing` : ''}${a.status && a.status !== 'complete' ? ' · <b style="color:#ffb020">not finished</b>' : ''}</div></div><button class="btn sm" data-a="aview" data-id="${a.id}">View</button>${a.status && a.status !== 'complete' ? `<button class="primary sm" data-a="acont" data-id="${a.id}">▶ Continue</button>` : a.failed ? `<button class="primary sm" data-a="acont" data-id="${a.id}" title="Download only the missing tiles">⬇ Get missing</button>` : `<button class="btn sm" data-a="arefresh" data-id="${a.id}">Update</button>`}<button class="btn sm danger" data-a="adel" data-id="${a.id}">✕</button></div>`).join('') : '<div class="empty">No areas downloaded yet. Pan to where you will drive, then tap Download.</div>'}`,
+      ${(() => { const fa = areaFiles(); return fa.length ? fa.map((g) => `<div class="row"><div class="grow"><div class="title">${esc(g.title)}</div><div class="sub">${fileLayers(g)} · ${gb(g.size)} · ${g.own ? 'your own map file' : 'from a saved area file'}</div></div><button class="btn sm" data-a="fview" data-id="${esc(g.key)}">View</button><button class="btn sm danger" data-a="fdel" data-id="${esc(g.key)}">✕</button></div>`).join('') : ''; })()}
+      ${state.areas.length || areaFiles().length ? state.areas.map((a) => `<div class="row"><div class="grow"><div class="title">${esc(a.name)}</div><div class="sub">${a.layers.map((l) => (l === 'sat' ? 'imagery z' + a.maxZoom : 'terrain')).join(' + ')} · ${a.tiles.toLocaleString()} tiles · ${gb(a.bytes)} · ${new Date(a.updated || a.created).toLocaleDateString()}${a.failed ? ` · ${a.failed} missing` : ''}${a.status && a.status !== 'complete' ? ' · <b style="color:#ffb020">not finished</b>' : ''}</div></div><button class="btn sm" data-a="aview" data-id="${a.id}">View</button>${a.status && a.status !== 'complete' ? `<button class="primary sm" data-a="acont" data-id="${a.id}">▶ Continue</button>` : a.failed ? `<button class="primary sm" data-a="acont" data-id="${a.id}" title="Download only the missing tiles">⬇ Get missing</button>` : `<button class="btn sm" data-a="arefresh" data-id="${a.id}">Update</button>`}<button class="btn sm danger" data-a="adel" data-id="${a.id}">✕</button></div>`).join('') : '<div class="empty">No areas downloaded yet. Pan to where you will drive, then tap Download.</div>'}`,
     updates: `
       <p class="note">New map versions are built every month in the cloud. When this unit is online, En Thadam checks for them and installs them in the background. <b>The previous version is always kept</b>, so you still have full detail offline if a download fails or is incomplete.</p>
       <div class="field"><label>Update source (GitHub repository “owner/name”)</label><input type="text" id="uRepo" value="${esc(S.updateRepo)}" placeholder="yourname/thadam"></div>
@@ -1585,7 +1625,7 @@ async function mapsSheet() {
         return `<div class="row"><div class="grow"><div class="title">${packs.label(k)}</div><div class="sub">${v.length ? 'In use: ' + fmtVer(v[0]) + (v[1] ? ' · backup: ' + fmtVer(v[1]) : '') : 'Not installed'}${r ? ` · latest online: ${fmtVer(r.version)} (${gb(r.size)})` : ''}${skip ? ' · <b>not downloaded</b>' : ''}</div></div><label class="toggle mini" title="Download and update this pack"><input type="checkbox" data-pack="${k}" ${skip ? '' : 'checked'}></label></div>`;
       }).join('')}
       <h3>Files on this unit</h3>
-      ${files.length ? files.map((m) => `<div class="row"><div class="grow"><div class="title">${esc(m.name)}</div><div class="sub">${m.kind === 'routing' ? 'road directions' : `${m.kind} · zoom ${m.minZoom}–${m.maxZoom}`} · ${gb(m.size)}${S.baseMap === m.name ? ' · <b>ACTIVE</b>' : ''}</div></div>${m.kind === 'vector' && S.baseMap !== m.name ? `<button class="btn sm" data-a="usebase" data-id="${m.name}">Use</button>` : ''}<button class="btn sm danger" data-a="mdel" data-id="${m.name}">✕</button></div>`).join('') : '<div class="empty">No offline map files yet</div>'}
+      ${files.length ? files.map((m) => `<div class="row"><div class="grow"><div class="title">${esc(m.name)}</div><div class="sub">${m.kind === 'routing' ? 'road directions' : `${m.kind} · zoom ${m.minZoom}–${m.maxZoom}`} · ${gb(m.size)}${S.baseMap === m.name ? ' · <b>ACTIVE</b>' : ''}</div></div>${m.bounds ? `<button class="btn sm" data-a="mview" data-id="${esc(m.name)}">View</button>` : ''}${m.kind === 'vector' && S.baseMap !== m.name ? `<button class="btn sm" data-a="usebase" data-id="${m.name}">Use</button>` : ''}<button class="btn sm danger" data-a="mdel" data-id="${m.name}">✕</button></div>`).join('') : '<div class="empty">No offline map files yet</div>'}
       <p class="note" id="mStore"></p>`,
   };
   openSheet('Maps & layers', `
@@ -1596,7 +1636,16 @@ async function mapsSheet() {
     regions: () => regionSheet(),
     set: (id) => { const [k, v] = id.split(':'); setS(k, v === 'true' ? true : v === 'false' ? false : v, ['mapMode', 'night', 'lang'].includes(k)); mapsSheet(); },
     area: () => areaSheet(),
-    aview: (id) => { const a = state.areas.find((x) => x.id === id); closeSheet(); unfollow(); map.fitBounds([[a.bbox[0], a.bbox[1]], [a.bbox[2], a.bbox[3]]]); },
+    aview: (id) => { const a = state.areas.find((x) => x.id === id); showCoverage(a.bbox, a.name); },
+    fview: (id) => { const g = areaFiles().find((x) => x.key === id); if (g) showCoverage(g.bbox, g.title); },
+    mview: (id) => { const m = state.maps[id]; if (m?.bounds) showCoverage(m.bounds, m.title || m.name); },
+    fdel: async (id) => {
+      const g = areaFiles().find((x) => x.key === id); if (!g) return;
+      if (!(await confirmBox(`Delete the offline area “${esc(g.title)}” (${g.files.length} file${g.files.length > 1 ? 's' : ''}) from this unit?`))) return;
+      for (const m of g.files) await store.deleteMapFile(m.name);
+      await loadMaps(); applyStyle(); redrawTiles(); mapsSheet();
+      toast(`Deleted “${g.title}”.`);
+    },
     arefresh: (id) => runAreaDownload(state.areas.find((x) => x.id === id), true),
     acont: (id) => { const a = state.areas.find((x) => x.id === id); a.userStopped = false; runAreaDownload(a, false); },
     adel: async (id) => {
@@ -3165,7 +3214,7 @@ async function boot() {
   // Keep the map credits folded into the (i) button so they don't cover the map on phones.
   map.once('load', () => document.querySelectorAll('.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show')));
   updateNoMapHint();
-  window.__thadam = { get car3d() { return car3d; }, importOwnMap, voices, voicesSheet, copyForCar, carStyle, setNavCompact, remote, refreshRemote, onBackButton, sheetBack, appUpdateSheet, startRoute, onFix, setTrackFocus, emergencyNumbers, roughCountry, moreSheet, matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
+  window.__thadam = { get car3d() { return car3d; }, backupSheet, mapsSheet, importOwnMap, voices, voicesSheet, copyForCar, carStyle, setNavCompact, remote, refreshRemote, onBackButton, sheetBack, appUpdateSheet, startRoute, onFix, setTrackFocus, emergencyNumbers, roughCountry, moreSheet, matcher, getBias: () => bias, correctFix, act, planNight, updateNoMapHint, say, map, state, S, gps, tiles, packs, store, native, checkUpdates, setS, applyStyle, stopRecording, startRoute, startGoto, refreshWeather, attitude, buildReport: (note) => buildReport({ state, S, map, tiles, attitude, native }, note), marks, readPosition, nmea, qiblaSheet, tripDetail, setActivity, regionSheet, settingsSheet, sosSheet, qiblaBearing, batterySheet, convoySheet, aboutSheet, loadPhotos, refreshPhotos, get convoy() { return convoy; } };
 
   // Log map errors as readable text (default handler prints "[object Object]" in Android logs).
   let mapErrs = 0;
