@@ -40,38 +40,62 @@
   {
    "id": "in_northern",
    "country": "India",
-   "name": "India \u2013 North",
+   "name": "India – North",
    "geofabrik": "asia/india/northern-zone"
   },
   {
    "id": "in_southern",
    "country": "India",
-   "name": "India \u2013 South",
+   "name": "India – South",
    "geofabrik": "asia/india/southern-zone"
   },
   {
    "id": "in_eastern",
    "country": "India",
-   "name": "India \u2013 East",
+   "name": "India – East",
    "geofabrik": "asia/india/eastern-zone"
   },
   {
    "id": "in_western",
    "country": "India",
-   "name": "India \u2013 West",
+   "name": "India – West",
    "geofabrik": "asia/india/western-zone"
   },
   {
    "id": "in_central",
    "country": "India",
-   "name": "India \u2013 Central",
+   "name": "India – Central",
    "geofabrik": "asia/india/central-zone"
   },
   {
    "id": "in_northeastern",
    "country": "India",
-   "name": "India \u2013 North-East",
+   "name": "India – North-East",
    "geofabrik": "asia/india/north-eastern-zone"
+  },
+  {
+   "id": "my_peninsular",
+   "country": "Malaysia & Singapore",
+   "name": "Peninsular Malaysia & Singapore",
+   "bbox": [
+    99.5,
+    1.1,
+    104.7,
+    6.8
+   ],
+   "pbf": "asia/malaysia-singapore-brunei"
+  },
+  {
+   "id": "my_east",
+   "country": "Malaysia & Singapore",
+   "name": "East Malaysia & Brunei (Sabah, Sarawak)",
+   "bbox": [
+    109.5,
+    0.8,
+    119.4,
+    7.4
+   ],
+   "pbf": "asia/malaysia-singapore-brunei"
   },
   {
    "id": "au_wa",
