@@ -96,7 +96,8 @@ export function remoteFromIndex(index) {
 
 /** Ask GitHub which pack versions exist (the region index, or the release list before the first index). Newest per pack. */
 export async function listRemote(repo, token) {
-  if (!token) { try { return remoteFromIndex(await fetchIndex(repo)); } catch { /* no index yet: read the releases */ } }
+  // The region index is public: always read (and refresh) it first, with or without an access token.
+  try { return remoteFromIndex(await fetchIndex(repo)); } catch { /* no index yet: read the releases */ }
   const r = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`, { headers: headers(token) });
   if (r.status === 404) throw new Error(token ? 'Repository not found' : 'Repository not found — if it is private, add an access token');
   if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
