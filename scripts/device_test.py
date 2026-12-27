@@ -214,6 +214,23 @@ if True:
         ok = bool(bool(res) and res.get('ok') and mono and not restartedAtZero)
         return (ok, {'cutAtMB': round(cutAt / 1e6, 1), 'bytesDuringCutMB': round((during or [0, 0])[1] / 1e6, 1), 'result': res, 'monotonic': mono, 'restartedAtZero': restartedAtZero, 'events': len(evs)})
 
+    def tap_notification_button(label):
+        """Open the notification shade and tap a button on our download notification, like a person would."""
+        adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(2)
+        for attempt in range(3):
+            adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml', timeout=60)
+            xml = adb('shell', 'cat', '/sdcard/ui.xml', timeout=30)
+            m = re.search(r'<node[^>]*text="' + label + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml, re.I) or re.search(r'<node[^>]*content-desc="' + label + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml, re.I)
+            if m:
+                x1, y1, x2, y2 = map(int, m.groups())
+                adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2)); time.sleep(1)
+                adb('shell', 'cmd', 'statusbar', 'collapse')
+                return f'tapped {label}'
+            # The notification may be collapsed: expand it by swiping down on it, then look again.
+            adb('shell', 'input', 'swipe', '540', '400', '540', '900', '300'); time.sleep(1)
+        adb('shell', 'cmd', 'statusbar', 'collapse')
+        return f'{label} button not found'
+
     @step('Background download: a queued 68 MB map file finishes with En Thadam in the background, with a notification; the app then picks it up at once')
     def _():
         q = ev("""(async()=>{ const N = window.Capacitor.Plugins.ThadamNative, F = window.Capacitor.Plugins.Filesystem, P = window.__P;
@@ -234,13 +251,13 @@ if True:
             if status == 'running' and not sawRunning:
                 sawRunning = True
                 # Press Pause at once, check the file stops growing and the notification says paused, then Resume.
-                br = adb('shell', 'am', 'broadcast', '-n', f'{PKG}/.DlAction', '-a', 'io.github.scorptiger.thadam.DL_PAUSE')
+                br = tap_notification_button('Pause')
                 time.sleep(4); s1 = adb('shell', 'run-as', PKG, 'stat', '-c', '%s', 'cache/dl/bg.rrt', timeout=30).strip()
                 notif = adb('shell', 'dumpsys', 'notification', '--noredact', timeout=60)
                 time.sleep(4); s2 = adb('shell', 'run-as', PKG, 'stat', '-c', '%s', 'cache/dl/bg.rrt', timeout=30).strip()
-                adb('shell', 'am', 'broadcast', '-n', f'{PKG}/.DlAction', '-a', 'io.github.scorptiger.thadam.DL_RESUME')
+                br = br + ' / ' + tap_notification_button('Resume')
                 lg = [l for l in adb('logcat', '-d', '-s', 'DlQueue', timeout=60).splitlines() if 'DlQueue' in l][-6:]
-                pauseInfo = {'heldStill': s1 == s2 and s1 != '' and s1 != str(ev('window.__P.routing.size')), 'bytesWhilePaused': [s1, s2], 'pausedNotification': 'Map download paused' in notif, 'broadcast': br.strip()[-80:], 'log': lg}
+                pauseInfo = {'heldStill': s1 == s2 and s1 != '' and s1 != str(ev('window.__P.routing.size')), 'bytesWhilePaused': [s1, s2], 'pausedNotification': 'Map download paused' in notif, 'broadcast': br, 'log': lg}
             if status in ('done', 'failed'): break
             time.sleep(3)
         size = adb('shell', 'run-as', PKG, 'stat', '-c', '%s', 'cache/dl/bg.rrt', timeout=30).strip()
@@ -252,7 +269,7 @@ if True:
           try { const r = await N.dlStart({ id: 'tbg', url: P.routing.url, path: window.__bgUri, size: P.routing.size }); return { bytes: r.bytes, background: !!r.background, s: (Date.now()-t0)/1000 }; } catch (e) { return { err: String(e.message || e) }; } })()""")
         want = ev("window.__P.routing.size")
         hasButtons = 'Resume' in notif and 'Stop' in notif
-        ok = bool(status == 'done' and str(want) == size and hasNotif and hasButtons and pauseInfo.get('heldStill') and pauseInfo.get('pausedNotification') and t and t.get('background') and t.get('bytes') == want and t.get('s', 99) < 5)
+        ok = bool(status == 'done' and str(want) == size and hasNotif and hasButtons and 'tapped Pause' in pauseInfo.get('broadcast', '') and pauseInfo.get('heldStill') and pauseInfo.get('pausedNotification') and t and t.get('background') and t.get('bytes') == want and t.get('s', 99) < 5)
         return (ok, {'pause': pauseInfo, 'buttons': hasButtons, 'status': status, 'fileBytes': size, 'want': want, 'notification': hasNotif, 'pickup': t, 'jobSeen': 'MapDownloadJob' in jobs or 'thadam' in jobs})
 
     @step('Car map: install a small region map (Qatar) through the app, then copy it for the car — sizes match')
