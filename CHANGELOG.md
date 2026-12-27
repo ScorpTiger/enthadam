@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 1.0.28 – 2026-12-27
+### New
+- Map download notification: Pause, Resume and Stop buttons, right from the pull-down notifications
+
 ## 1.0.27 – 2026-12-27
 ### New
 - Map downloads carry on in the background when you leave or close En Thadam (Android 14 and newer), with a progress notification; open the app afterwards and they install by themselves

@@ -5,6 +5,5 @@ release notes too. Write for the people using the app. For anything removed, alw
 Format:  - What was removed — Why: the reason
 -->
 ## New
-- Map download notification: Pause, Resume and Stop buttons, right from the pull-down notifications
 
 ## Removed
