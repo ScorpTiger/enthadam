@@ -74,6 +74,12 @@
    "geofabrik": "asia/india/north-eastern-zone"
   },
   {
+   "id": "lk",
+   "country": "Sri Lanka",
+   "name": "Sri Lanka",
+   "geofabrik": "asia/sri-lanka"
+  },
+  {
    "id": "my_peninsular",
    "country": "Malaysia & Singapore",
    "name": "Peninsular Malaysia & Singapore",
