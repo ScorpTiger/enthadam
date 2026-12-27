@@ -175,7 +175,7 @@ if True:
     ev("""(async()=>{ const r = await window.Capacitor.Plugins.CapacitorHttp.get({url: '%s', responseType: 'json'});
         const d = typeof r.data === 'string' ? JSON.parse(r.data) : r.data; window.__idx = d;
         const k = d.regions.find(x => x.id === 'ksa').packs, q = d.regions.find(x => x.id === 'qa').packs;
-        window.__P = {poi: k.poi, routing: k.routing, qamap: q.map}; return true; })()""" % IDX)
+        const big = d.regions.flatMap(x => Object.values(x.packs || {})).filter(p => p.size > 250e6 && p.size < 450e6).sort((a, b) => a.size - b.size)[0] || k.routing; window.__P = {poi: k.poi, routing: k.routing, qamap: q.map, big}; return true; })()""" % IDX)
     # Every download's progress events, by download id, to check they never mix.
     ev("""window.__dlev = {}; window.Capacitor.Plugins.ThadamNative.addListener('dlProgress', (p) => { (window.__dlev[p.id] ||= []).push([Date.now(), p.bytes, p.total]); });""")
 
@@ -231,17 +231,17 @@ if True:
         adb('shell', 'cmd', 'statusbar', 'collapse')
         return f'{label} button not found'
 
-    @step('Background download: a queued 68 MB map file finishes with En Thadam in the background, with a notification; the app then picks it up at once')
+    @step('Background download: a queued 250+ MB map file finishes with En Thadam in the background, with a notification; the app then picks it up at once')
     def _():
         q = ev("""(async()=>{ const N = window.Capacitor.Plugins.ThadamNative, F = window.Capacitor.Plugins.Filesystem, P = window.__P;
           await F.mkdir({ path: 'dl', directory: 'CACHE', recursive: true }).catch(()=>{});
           await F.deleteFile({ path: 'dl/bg.rrt', directory: 'CACHE' }).catch(()=>{});
           const { uri } = await F.getUri({ path: 'dl/bg.rrt', directory: 'CACHE' }); window.__bgUri = uri;
-          try { return await N.dlQueue({ items: [{ url: P.routing.url, path: uri, size: P.routing.size, label: 'Test: road directions' }] }); } catch (e) { return { err: String(e.message || e) }; } })()""")
+          try { return await N.dlQueue({ items: [{ url: P.big.url, path: uri, size: P.big.size, label: 'Test: road directions' }] }); } catch (e) { return { err: String(e.message || e) }; } })()""")
         if not q or not q.get('background'): return (False, {'queue': q, 'note': 'not queued for the background'})
         time.sleep(3)
         adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
-        notif = ''; status = None; end = time.time() + 300; sawRunning = False; pauseInfo = {}
+        notif = ''; status = None; end = time.time() + 900; sawRunning = False; pauseInfo = {}
         while time.time() < end:
             raw = adb('shell', 'run-as', PKG, 'cat', 'files/dlqueue.json', timeout=30)
             try: items = json.loads(raw or '[]')
@@ -257,7 +257,7 @@ if True:
                 time.sleep(4); s2 = adb('shell', 'run-as', PKG, 'stat', '-c', '%s', 'cache/dl/bg.rrt', timeout=30).strip()
                 br = br + ' / ' + tap_notification_button('Resume')
                 lg = [l for l in adb('logcat', '-d', '-s', 'DlQueue', timeout=60).splitlines() if 'DlQueue' in l][-6:]
-                pauseInfo = {'heldStill': s1 == s2 and s1 != '' and s1 != str(ev('window.__P.routing.size')), 'bytesWhilePaused': [s1, s2], 'pausedNotification': 'Map download paused' in notif, 'broadcast': br, 'log': lg}
+                pauseInfo = {'heldStill': s1 == s2 and s1 != '' and s1 != str(ev('window.__P.big.size')), 'bytesWhilePaused': [s1, s2], 'pausedNotification': 'Map download paused' in notif, 'broadcast': br, 'log': lg}
             if status in ('done', 'failed'): break
             time.sleep(3)
         size = adb('shell', 'run-as', PKG, 'stat', '-c', '%s', 'cache/dl/bg.rrt', timeout=30).strip()
@@ -266,8 +266,8 @@ if True:
         # Back to the app: asking for the same file must return straight away (no second download).
         adb('shell', 'am', 'start', '-n', f'{PKG}/.MainActivity'); time.sleep(4)
         t = ev("""(async()=>{ const N = window.Capacitor.Plugins.ThadamNative, P = window.__P; const t0 = Date.now();
-          try { const r = await N.dlStart({ id: 'tbg', url: P.routing.url, path: window.__bgUri, size: P.routing.size }); return { bytes: r.bytes, background: !!r.background, s: (Date.now()-t0)/1000 }; } catch (e) { return { err: String(e.message || e) }; } })()""")
-        want = ev("window.__P.routing.size")
+          try { const r = await N.dlStart({ id: 'tbg', url: P.big.url, path: window.__bgUri, size: P.big.size }); return { bytes: r.bytes, background: !!r.background, s: (Date.now()-t0)/1000 }; } catch (e) { return { err: String(e.message || e) }; } })()""")
+        want = ev("window.__P.big.size")
         hasButtons = 'Resume' in notif and 'Stop' in notif
         ok = bool(status == 'done' and str(want) == size and hasNotif and hasButtons and 'tapped Pause' in pauseInfo.get('broadcast', '') and pauseInfo.get('heldStill') and pauseInfo.get('pausedNotification') and t and t.get('background') and t.get('bytes') == want and t.get('s', 99) < 5)
         return (ok, {'pause': pauseInfo, 'buttons': hasButtons, 'status': status, 'fileBytes': size, 'want': want, 'notification': hasNotif, 'pickup': t, 'jobSeen': 'MapDownloadJob' in jobs or 'thadam' in jobs})
