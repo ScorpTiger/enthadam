@@ -14,7 +14,7 @@ results = []
 t0 = time.time()
 
 def adb(*a, check=False, timeout=120):
-    r = subprocess.run(['adb', *a], capture_output=True, text=True, timeout=timeout)
+    r = subprocess.run(['adb', *a], capture_output=True, text=True, errors='replace', timeout=timeout)
     if check and r.returncode: raise RuntimeError(r.stderr)
     return r.stdout.strip()
 
@@ -239,6 +239,7 @@ if True:
           const { uri } = await F.getUri({ path: 'dl/bg.rrt', directory: 'CACHE' }); window.__bgUri = uri;
           try { return await N.dlQueue({ items: [{ url: P.big.url, path: uri, size: P.big.size, label: 'Test: road directions' }] }); } catch (e) { return { err: String(e.message || e) }; } })()""")
         if not q or not q.get('background'): return (False, {'queue': q, 'note': 'not queued for the background'})
+        adb('emu', 'network', 'speed', 'umts')  # slow the emulator's network, so Pause lands mid-download
         time.sleep(3)
         adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
         notif = ''; status = None; end = time.time() + 900; sawRunning = False; pauseInfo = {}
@@ -256,10 +257,11 @@ if True:
                 notif = adb('shell', 'dumpsys', 'notification', '--noredact', timeout=60)
                 time.sleep(4); s2 = adb('shell', 'run-as', PKG, 'stat', '-c', '%s', 'cache/dl/bg.rrt', timeout=30).strip()
                 br = br + ' / ' + tap_notification_button('Resume')
+                adb('emu', 'network', 'speed', 'full')
                 lg = [l for l in adb('logcat', '-d', '-s', 'DlQueue', timeout=60).splitlines() if 'DlQueue' in l][-6:]
                 pauseInfo = {'heldStill': s1 == s2 and s1 != '' and s1 != str(ev('window.__P.big.size')), 'bytesWhilePaused': [s1, s2], 'pausedNotification': 'Map download paused' in notif, 'broadcast': br, 'log': lg}
             if status in ('done', 'failed'): break
-            time.sleep(3)
+            time.sleep(1)
         size = adb('shell', 'run-as', PKG, 'stat', '-c', '%s', 'cache/dl/bg.rrt', timeout=30).strip()
         jobs = adb('shell', 'dumpsys', 'jobscheduler', timeout=60)
         hasNotif = 'Map download paused' in notif or 'Downloading maps' in notif
