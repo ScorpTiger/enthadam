@@ -1,0 +1,86 @@
+[
+ {
+  "test": "App starts natively (Capacitor, engine check)",
+  "ok": true,
+  "detail": "{'native': True, 'engine': True, 'ua': 'Chrome/113.0.5672.136', 'opfs': True, 'repo': 'ScorpTiger/enthadam'}",
+  "t": 23
+ },
+ {
+  "test": "v4: native helpers \u2014 app version/signing, voice engine, phone layout",
+  "ok": true,
+  "detail": "{'appInfo': {'versionName': '1.0.21', 'versionCode': 21, 'certSha256': '93217154646fe7fa4df8e1788e0a843e61c12cc834b3eeddb536fd4817b8affa'}, 'voice': {'languageOk': True}, 'recordingOnStart': False}",
+  "t": 25
+ },
+ {
+  "test": "Downloads: two packs at once (places 3.5 MB + road directions 68 MB) \u2014 right sizes, progress never mixed",
+  "ok": true,
+  "detail": "{'poi': {'ok': True, 'bytes': 3473991, 'want': 3473991, 's': 1.27}, 'routing': {'ok': True, 'bytes': 68485103, 'want': 68485103, 's': 13.774}, 'evPoi': {'events': 3, 'mono': True, 'last': 3473991}, 'evRt': {'events': 33, 'mono': True, 'last': 68485103}, 'maxPoi': 3473991}",
+  "t": 43
+ },
+ {
+  "test": "Downloads: network cut for 25 s at ~20 MB \u2014 download carries on and finishes with the right size",
+  "ok": true,
+  "detail": "{'cutAtMB': 26.3, 'bytesDuringCutMB': 28.4, 'result': {'ok': True, 'bytes': 68485103, 's': 43.569}, 'monotonic': True, 'restartedAtZero': False, 'events': 31}",
+  "t": 87
+ },
+ {
+  "test": "Background download: a queued 250+ MB map file finishes with En Thadam in the background, with a notification; the app then picks it up at once",
+  "ok": false,
+  "detail": "RuntimeError: no WebView devtools socket\npy\", line 139, in connect\n    return connect(port)\n           ^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 139, in connect\n    return connect(port)\n           ^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 140, in connect\n    raise RuntimeError('no WebView devtools socket')\nRuntimeError: no WebView devtools socket\n",
+  "t": 1043
+ },
+ {
+  "test": "Car map: install a small region map (Qatar) through the app, then copy it for the car \u2014 sizes match",
+  "ok": false,
+  "detail": "RuntimeError: no WebView devtools socket\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 109, in _retry\n    self.p = connect(self.port); self.p.console = self.console\n             ^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 140, in connect\n    raise RuntimeError('no WebView devtools socket')\nRuntimeError: no WebView devtools socket\n",
+  "t": 1248
+ },
+ {
+  "test": "Downloads: no crash or ANR from the app in logcat",
+  "ok": false,
+  "detail": "TimeoutExpired: Command '['adb', 'logcat', '-d', '-t', '20000']' timed out after 120 seconds\n\"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/subprocess.py\", line 2116, in _communicate\n    self._check_timeout(endtime, orig_timeout, stdout, stderr)\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/subprocess.py\", line 1253, in _check_timeout\n    raise TimeoutExpired(\nsubprocess.TimeoutExpired: Command '['adb', 'logcat', '-d', '-t', '20000']' timed out after 120 seconds\n",
+  "t": 1368
+ },
+ {
+  "test": "Android Auto: phone writes the car styles (satellite + hillshade) and starts the tile bridge",
+  "ok": false,
+  "detail": "RuntimeError: no WebView devtools socket\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 109, in _retry\n    self.p = connect(self.port); self.p.console = self.console\n             ^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 140, in connect\n    raise RuntimeError('no WebView devtools socket')\nRuntimeError: no WebView devtools socket\n",
+  "t": 1573
+ },
+ {
+  "test": "Android Auto: car map opens without crashing and shows satellite through the tile bridge (AlUla)",
+  "ok": false,
+  "detail": "RuntimeError: no WebView devtools socket\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 109, in _retry\n    self.p = connect(self.port); self.p.console = self.console\n             ^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 140, in connect\n    raise RuntimeError('no WebView devtools socket')\nRuntimeError: no WebView devtools socket\n",
+  "t": 1780
+ },
+ {
+  "test": "Android Auto: no crash or ANR from the app in logcat",
+  "ok": false,
+  "detail": "TimeoutExpired: Command '['adb', 'logcat', '-d']' timed out after 120 seconds\n^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/subprocess.py\", line 2116, in _communicate\n    self._check_timeout(endtime, orig_timeout, stdout, stderr)\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/subprocess.py\", line 1253, in _check_timeout\n    raise TimeoutExpired(\nsubprocess.TimeoutExpired: Command '['adb', 'logcat', '-d']' timed out after 120 seconds\n",
+  "t": 1900
+ },
+ {
+  "test": "Backup: data backup is saved in Documents/En Thadam on the phone",
+  "ok": false,
+  "detail": "RuntimeError: no WebView devtools socket\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 109, in _retry\n    self.p = connect(self.port); self.p.console = self.console\n             ^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 140, in connect\n    raise RuntimeError('no WebView devtools socket')\nRuntimeError: no WebView devtools socket\n",
+  "t": 2105
+ },
+ {
+  "test": "Backup: the restore button opens the Android file picker",
+  "ok": false,
+  "detail": "RuntimeError: no WebView devtools socket\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 109, in _retry\n    self.p = connect(self.port); self.p.console = self.console\n             ^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 140, in connect\n    raise RuntimeError('no WebView devtools socket')\nRuntimeError: no WebView devtools socket\n",
+  "t": 2311
+ },
+ {
+  "test": "Map regions: the list loads and Saudi Arabia can be chosen with a tap",
+  "ok": false,
+  "detail": "RuntimeError: no WebView devtools socket\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 109, in _retry\n    self.p = connect(self.port); self.p.console = self.console\n             ^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/enthadam/enthadam/scripts/device_test.py\", line 140, in connect\n    raise RuntimeError('no WebView devtools socket')\nRuntimeError: no WebView devtools socket\n",
+  "t": 2516
+ },
+ {
+  "test": "Backup: the backup file is still in Documents/En Thadam after uninstalling the app",
+  "ok": false,
+  "detail": "",
+  "t": 2519
+ }
+]

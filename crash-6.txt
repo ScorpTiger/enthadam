@@ -1,0 +1,9 @@
+pid: NOT RUNNING
+
+
+DIAG {
+ "df": "",
+ "mem": "",
+ "am": "",
+ "host": "/dev/root       145G   55G   91G  38% /\n               total        used        free      shared  buff/cache   available\nMem:           15982        1088       12130          51        3159       14893\n6184 /bin/sh -c df -h / | tail -1; free -m | head -2; pgrep -fa qemu | head -c 200\n"
+}
