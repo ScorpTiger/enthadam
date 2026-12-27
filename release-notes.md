@@ -5,5 +5,6 @@ release notes too. Write for the people using the app. For anything removed, alw
 Format:  - What was removed — Why: the reason
 -->
 ## New
+- Map regions: the list refreshes by itself when opened online, so newly added countries appear straight away
 
 ## Removed

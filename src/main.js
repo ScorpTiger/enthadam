@@ -2352,8 +2352,18 @@ async function removeRegion(id) {
   act.log('data', `region removed: ${id} (${gb(total)})`);
   await loadMaps(); applyStyle(); updateNoMapHint(); regionSheet();
 }
+let indexRefreshed = 0;
 async function regionSheet() {
   if (!state.index) state.index = await packs.cachedIndex();
+  // Refresh the list in the background (at most every 10 minutes), so newly added regions show up without an update check.
+  if (state.index && S.updateRepo && Date.now() - indexRefreshed > 600000) {
+    indexRefreshed = Date.now();
+    packs.fetchIndex(S.updateRepo).then((d) => {
+      const before = (state.index?.regions || []).map((r) => r.id + JSON.stringify(r.packs)).join();
+      state.index = d;
+      if (d.regions.map((r) => r.id + JSON.stringify(r.packs)).join() !== before && !$('sheet').hidden && $('sheetTitle').textContent === 'Map regions') regionSheet();
+    }).catch(() => { indexRefreshed = 0; });
+  }
   if (!state.index && S.updateRepo) {
     openSheet('Map regions', '<p class="note">Loading the list of regions…</p>');
     try { state.index = await packs.fetchIndex(S.updateRepo); } catch (e) { return openSheet('Map regions', `<p class="warnbox">Could not load the list of regions (${esc(e.message)}). Connect to the internet and try again.</p><div class="btns"><button class="btn" data-a="re">Try again</button></div>`, { re: regionSheet }); }
