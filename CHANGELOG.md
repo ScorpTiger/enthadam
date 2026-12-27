@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 1.0.26 – 2026-12-27
+### New
+- Map regions: the list refreshes by itself when opened online, so newly added countries appear straight away
+
 ## 1.0.22 – 2026-12-13
 ### New
 - Rename downloaded areas, restored area files and map files (✎ button); names are kept in the backup
