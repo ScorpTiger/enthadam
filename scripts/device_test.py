@@ -233,25 +233,25 @@ if True:
             status = it and it.get('status')
             if status == 'running' and not sawRunning:
                 sawRunning = True
-                notif = adb('shell', 'dumpsys', 'notification', '--noredact', timeout=60)
-                # Press Pause, check the file stops growing and the notification says paused, then Resume.
-                adb('shell', 'am', 'broadcast', '-n', f'{PKG}/.DlAction', '-a', 'io.github.scorptiger.thadam.DL_PAUSE')
+                # Press Pause at once, check the file stops growing and the notification says paused, then Resume.
+                br = adb('shell', 'am', 'broadcast', '-n', f'{PKG}/.DlAction', '-a', 'io.github.scorptiger.thadam.DL_PAUSE')
                 time.sleep(4); s1 = adb('shell', 'run-as', PKG, 'stat', '-c', '%s', 'cache/dl/bg.rrt', timeout=30).strip()
-                time.sleep(6); s2 = adb('shell', 'run-as', PKG, 'stat', '-c', '%s', 'cache/dl/bg.rrt', timeout=30).strip()
-                pausedNotif = 'Map download paused' in adb('shell', 'dumpsys', 'notification', '--noredact', timeout=60)
+                notif = adb('shell', 'dumpsys', 'notification', '--noredact', timeout=60)
+                time.sleep(4); s2 = adb('shell', 'run-as', PKG, 'stat', '-c', '%s', 'cache/dl/bg.rrt', timeout=30).strip()
                 adb('shell', 'am', 'broadcast', '-n', f'{PKG}/.DlAction', '-a', 'io.github.scorptiger.thadam.DL_RESUME')
-                pauseInfo = {'heldStill': s1 == s2 and s1 != '', 'bytesWhilePaused': s1, 'pausedNotification': pausedNotif}
+                lg = [l for l in adb('logcat', '-d', '-s', 'DlQueue', timeout=60).splitlines() if 'DlQueue' in l][-6:]
+                pauseInfo = {'heldStill': s1 == s2 and s1 != '' and s1 != str(ev('window.__P.routing.size')), 'bytesWhilePaused': [s1, s2], 'pausedNotification': 'Map download paused' in notif, 'broadcast': br.strip()[-80:], 'log': lg}
             if status in ('done', 'failed'): break
             time.sleep(3)
         size = adb('shell', 'run-as', PKG, 'stat', '-c', '%s', 'cache/dl/bg.rrt', timeout=30).strip()
         jobs = adb('shell', 'dumpsys', 'jobscheduler', timeout=60)
-        hasNotif = 'Downloading maps' in notif
+        hasNotif = 'Map download paused' in notif or 'Downloading maps' in notif
         # Back to the app: asking for the same file must return straight away (no second download).
         adb('shell', 'am', 'start', '-n', f'{PKG}/.MainActivity'); time.sleep(4)
         t = ev("""(async()=>{ const N = window.Capacitor.Plugins.ThadamNative, P = window.__P; const t0 = Date.now();
           try { const r = await N.dlStart({ id: 'tbg', url: P.routing.url, path: window.__bgUri, size: P.routing.size }); return { bytes: r.bytes, background: !!r.background, s: (Date.now()-t0)/1000 }; } catch (e) { return { err: String(e.message || e) }; } })()""")
         want = ev("window.__P.routing.size")
-        hasButtons = 'Pause' in notif and 'Stop' in notif
+        hasButtons = 'Resume' in notif and 'Stop' in notif
         ok = bool(status == 'done' and str(want) == size and hasNotif and hasButtons and pauseInfo.get('heldStill') and pauseInfo.get('pausedNotification') and t and t.get('background') and t.get('bytes') == want and t.get('s', 99) < 5)
         return (ok, {'pause': pauseInfo, 'buttons': hasButtons, 'status': status, 'fileBytes': size, 'want': want, 'notification': hasNotif, 'pickup': t, 'jobSeen': 'MapDownloadJob' in jobs or 'thadam' in jobs})
 

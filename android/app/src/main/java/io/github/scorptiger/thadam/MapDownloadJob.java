@@ -107,6 +107,7 @@ public class MapDownloadJob extends JobService {
                         DlQueue.update(this, path, o -> { o.put("status", "done"); o.put("bytes", n); });
                         done++;
                     } catch (Exception e) {
+                        android.util.Log.i("DlQueue", "download interrupted: " + e.getMessage() + " paused=" + DlQueue.paused + " stopAll=" + DlQueue.stopAll);
                         if (stop || DlQueue.paused) { DlQueue.update(this, path, o -> o.put("status", "pending")); if (stop) break; else continue; }
                         if (DlQueue.stopAll) { DlQueue.stopPending(this); stoppedByUser = true; break; }
                         final String msg = e.getMessage() == null ? "download failed" : e.getMessage();

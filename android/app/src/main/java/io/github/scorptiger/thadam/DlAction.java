@@ -12,6 +12,7 @@ public class DlAction extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         String a = i.getAction();
+        android.util.Log.i("DlQueue", "notification button: " + a + " running=" + DlQueue.running);
         if (PAUSE.equals(a)) { DlQueue.paused = true; cancelRunning(c); }
         else if (RESUME.equals(a)) { DlQueue.paused = false; if (!DlQueue.running) DlQueue.schedule(c); }
         else if (STOP.equals(a)) { DlQueue.stopAll = true; DlQueue.paused = false; cancelRunning(c); if (!DlQueue.running) DlQueue.stopPending(c); }
