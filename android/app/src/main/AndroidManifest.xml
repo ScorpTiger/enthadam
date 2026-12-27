@@ -27,6 +27,7 @@
         <service android:name="com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService"
             android:exported="false" android:foregroundServiceType="location" tools:replace="android:exported" />
         <!-- Map downloads the user asked for carry on in the background (Android 14+ user-initiated data transfer). -->
+        <receiver android:name=".DlAction" android:exported="false" />
         <service android:name=".MapDownloadJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <service android:name=".car.ThadamCarAppService" android:exported="true">
             <intent-filter>

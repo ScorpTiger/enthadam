@@ -25,6 +25,8 @@ final class DlQueue {
     static final int JOB_ID = 7311;
     private static final Object LOCK = new Object();
     static volatile boolean running = false;
+    /** Set from the notification buttons. */
+    static volatile boolean paused = false, stopAll = false;
 
     static boolean supported() { return Build.VERSION.SDK_INT >= 34; }
 
@@ -83,7 +85,7 @@ final class DlQueue {
                     JSONObject o = a.optJSONObject(j);
                     if (o != null && path.equals(o.optString("path"))) {
                         have = true;
-                        if ("failed".equals(o.optString("status"))) { try { o.put("status", "pending"); o.put("error", ""); o.put("url", it.optString("url")); } catch (Exception ignored) {} }
+                        if ("failed".equals(o.optString("status")) || "stopped".equals(o.optString("status"))) { try { o.put("status", "pending"); o.put("error", ""); o.put("url", it.optString("url")); } catch (Exception ignored) {} }
                     }
                 }
                 if (!have) { try { it.put("status", "pending"); it.put("bytes", 0); it.put("added", System.currentTimeMillis()); } catch (Exception ignored) {} a.put(it); }
@@ -94,6 +96,7 @@ final class DlQueue {
     }
 
     static void schedule(Context c) {
+        stopAll = false; paused = false;
         if (!supported() || running) return;
         try {
             long bytes = 0;
@@ -112,6 +115,19 @@ final class DlQueue {
         JSONArray a = load(c);
         for (int i = 0; i < a.length(); i++) { JSONObject o = a.optJSONObject(i); if (o != null) { String s = o.optString("status"); if ("pending".equals(s) || "running".equals(s)) out.add(o); } }
         return out;
+    }
+
+    /** Stop button: everything not finished is marked stopped (the app won't fetch it again until you tap Download). */
+    static void stopPending(Context c) {
+        synchronized (LOCK) {
+            JSONArray a = load(c);
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.optJSONObject(i); if (o == null) continue;
+                String st = o.optString("status");
+                if ("pending".equals(st) || "running".equals(st)) { try { o.put("status", "stopped"); o.put("bytes", 0); } catch (Exception ignored) {} new File(o.optString("path")).delete(); }
+            }
+            save(c, a);
+        }
     }
 
     static void remove(Context c, String path) {

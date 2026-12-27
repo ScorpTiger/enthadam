@@ -224,7 +224,7 @@ if True:
         if not q or not q.get('background'): return (False, {'queue': q, 'note': 'not queued for the background'})
         time.sleep(3)
         adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
-        notif = ''; status = None; end = time.time() + 300; sawRunning = False
+        notif = ''; status = None; end = time.time() + 300; sawRunning = False; pauseInfo = {}
         while time.time() < end:
             raw = adb('shell', 'run-as', PKG, 'cat', 'files/dlqueue.json', timeout=30)
             try: items = json.loads(raw or '[]')
@@ -234,6 +234,13 @@ if True:
             if status == 'running' and not sawRunning:
                 sawRunning = True
                 notif = adb('shell', 'dumpsys', 'notification', '--noredact', timeout=60)
+                # Press Pause, check the file stops growing and the notification says paused, then Resume.
+                adb('shell', 'am', 'broadcast', '-n', f'{PKG}/.DlAction', '-a', 'io.github.scorptiger.thadam.DL_PAUSE')
+                time.sleep(4); s1 = adb('shell', 'run-as', PKG, 'stat', '-c', '%s', 'cache/dl/bg.rrt', timeout=30).strip()
+                time.sleep(6); s2 = adb('shell', 'run-as', PKG, 'stat', '-c', '%s', 'cache/dl/bg.rrt', timeout=30).strip()
+                pausedNotif = 'Map download paused' in adb('shell', 'dumpsys', 'notification', '--noredact', timeout=60)
+                adb('shell', 'am', 'broadcast', '-n', f'{PKG}/.DlAction', '-a', 'io.github.scorptiger.thadam.DL_RESUME')
+                pauseInfo = {'heldStill': s1 == s2 and s1 != '', 'bytesWhilePaused': s1, 'pausedNotification': pausedNotif}
             if status in ('done', 'failed'): break
             time.sleep(3)
         size = adb('shell', 'run-as', PKG, 'stat', '-c', '%s', 'cache/dl/bg.rrt', timeout=30).strip()
@@ -244,8 +251,9 @@ if True:
         t = ev("""(async()=>{ const N = window.Capacitor.Plugins.ThadamNative, P = window.__P; const t0 = Date.now();
           try { const r = await N.dlStart({ id: 'tbg', url: P.routing.url, path: window.__bgUri, size: P.routing.size }); return { bytes: r.bytes, background: !!r.background, s: (Date.now()-t0)/1000 }; } catch (e) { return { err: String(e.message || e) }; } })()""")
         want = ev("window.__P.routing.size")
-        ok = bool(status == 'done' and str(want) == size and hasNotif and t and t.get('background') and t.get('bytes') == want and t.get('s', 99) < 5)
-        return (ok, {'status': status, 'fileBytes': size, 'want': want, 'notification': hasNotif, 'pickup': t, 'jobSeen': 'MapDownloadJob' in jobs or 'thadam' in jobs})
+        hasButtons = 'Pause' in notif and 'Stop' in notif
+        ok = bool(status == 'done' and str(want) == size and hasNotif and hasButtons and pauseInfo.get('heldStill') and pauseInfo.get('pausedNotification') and t and t.get('background') and t.get('bytes') == want and t.get('s', 99) < 5)
+        return (ok, {'pause': pauseInfo, 'buttons': hasButtons, 'status': status, 'fileBytes': size, 'want': want, 'notification': hasNotif, 'pickup': t, 'jobSeen': 'MapDownloadJob' in jobs or 'thadam' in jobs})
 
     @step('Car map: install a small region map (Qatar) through the app, then copy it for the car — sizes match')
     def _():

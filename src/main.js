@@ -376,11 +376,13 @@ async function checkUpdates(manual = false) {
     // Road directions are big and optional: ask once before the first download.
     if (wanted.has('ksa') && remote.routing && !installed.routing && !S.routingAsked) showRoutingOffer(remote.routing);
     // Only regions the user chose (Maps → Regions) are downloaded; nothing is fetched on a first start.
-    const todo = Object.values(remote).filter((r) => wanted.has(r.area || 'ksa') && (!installed[r.key] || installed[r.key][0] < r.version) && !sameFile(r) && !(S.packSkip || []).includes(r.key) && (r.key !== 'routing' || S.routingAsked));
+    // Files stopped from the download notification are left alone until you tap Download again.
+    const stopped = manual ? [] : ((await native.dlState()).items || []).filter((i) => i.status === 'stopped').map((i) => i.path);
+    const todo = Object.values(remote).filter((r) => !stopped.some((p) => p.endsWith('/' + packs.cachePathFor(r))) && wanted.has(r.area || 'ksa') && (!installed[r.key] || installed[r.key][0] < r.version) && !sameFile(r) && !(S.packSkip || []).includes(r.key) && (r.key !== 'routing' || S.routingAsked));
     if (!todo.length) { setUpdateMsg(''); if (manual) toast('Maps are up to date'); return; }
     let changed = false;
     // Downloads the user asked for also carry on with the app closed (Android 14+, with a notification).
-    if (manual) packs.queueBackground(todo.filter((r) => r.kind !== 'poi'), S.updateToken).then((bg) => { if (bg) act.log('update', `background download queued: ${todo.length} file(s)`); }).catch(() => {});
+    if (manual) { const bg = await packs.queueBackground(todo.filter((r) => r.kind !== 'poi'), S.updateToken).catch(() => false); if (bg) act.log('update', `background download queued: ${todo.length} file(s)`); }
     for (const item of todo) {
       const label = packs.label(item.key);
       try {
@@ -393,6 +395,7 @@ async function checkUpdates(manual = false) {
         changed = true;
         toast(installed[item.key] ? `${label} updated to ${fmtVer(item.version)} — previous version kept as backup` : `${label} installed (${fmtVer(item.version)})`, 5000);
       } catch (e) {
+        if (/stopped from the notification/.test(e?.message || '')) { toast('Map download stopped. Tap Download in Map regions to start again.', 6000); break; }
         console.warn('Update failed', item.kind, e?.message || e);
         state.update.lastError = `${item.kind}: ${e?.message || e}`;
         toast(`${label} update failed (${e.message}). Your current version is still in use.`, 6000);

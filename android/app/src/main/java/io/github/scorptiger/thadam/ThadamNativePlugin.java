@@ -348,6 +348,8 @@ public class ThadamNativePlugin extends Plugin {
                             JSObject ev = new JSObject(); ev.put("id", id); ev.put("bytes", out.length()); ev.put("total", out.length()); notifyListeners("dlProgress", ev);
                             JSObject r = new JSObject(); r.put("bytes", out.length()); r.put("path", fpath); r.put("background", true); call.resolve(r); return;
                         }
+                        if ("stopped".equals(st)) throw new java.io.IOException("stopped from the notification");
+                        if (DlQueue.paused) { Thread.sleep(1000); continue; } // paused from the notification: wait
                         if ("failed".equals(st) || "done".equals(st)) break; // fall back to a download here
                         JSObject ev = new JSObject(); ev.put("id", id); ev.put("bytes", Math.max(q.optLong("bytes"), out.exists() ? out.length() : 0)); ev.put("total", q.optLong("total", expected)); notifyListeners("dlProgress", ev);
                         if (!DlQueue.running) { waitedIdle += 1000; if (waitedIdle > 20000) break; } else waitedIdle = 0; // job couldn't start: do it here
