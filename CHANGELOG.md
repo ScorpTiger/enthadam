@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 1.0.27 – 2026-12-27
+### New
+- Map downloads carry on in the background when you leave or close En Thadam (Android 14 and newer), with a progress notification; open the app afterwards and they install by themselves
+
 ## 1.0.26 – 2026-12-27
 ### New
 - Map regions: the list refreshes by itself when opened online, so newly added countries appear straight away
