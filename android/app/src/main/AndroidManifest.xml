@@ -26,6 +26,8 @@
         <!-- Background GPS (trip recording / navigation / Android Auto). Only En Thadam itself may start it. -->
         <service android:name="com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService"
             android:exported="false" android:foregroundServiceType="location" tools:replace="android:exported" />
+        <!-- Map downloads the user asked for carry on in the background (Android 14+ user-initiated data transfer). -->
+        <service android:name=".MapDownloadJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <service android:name=".car.ThadamCarAppService" android:exported="true">
             <intent-filter>
                 <action android:name="androidx.car.app.CarAppService" />
@@ -61,6 +63,9 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Android 10 and older: the download plugin insists on these even for the app's own cache folder. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />

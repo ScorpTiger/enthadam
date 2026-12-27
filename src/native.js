@@ -111,6 +111,15 @@ export const native = {
     finally { await h.remove(); }
     return uri;
   },
+  /** Queue downloads to carry on when the app is closed (Android 14+). items: [{url, path (Cache-relative), size, label, headers}]. */
+  async dlQueue(items) {
+    if (!isNative || Capacitor.getPlatform() !== 'android') return { background: false };
+    const out = [];
+    for (const it of items) out.push({ ...it, path: (await Filesystem.getUri({ path: it.path, directory: Directory.Cache })).uri });
+    try { return await ThadamNative.dlQueue({ items: out }); } catch { return { background: false }; }
+  },
+  async dlState() { if (!isNative || Capacitor.getPlatform() !== 'android') return { items: [], running: false }; try { return await ThadamNative.dlState(); } catch { return { items: [], running: false }; } },
+  async dlDrop(part) { if (isNative && Capacitor.getPlatform() === 'android') await ThadamNative.dlDrop({ part }).catch(() => {}); },
   /** Download a file into app cache with progress; returns the native file path. */
   async download(url, name, onProgress, size) {
     try { await Filesystem.deleteFile({ path: name, directory: Directory.Cache }); } catch { /* none */ }

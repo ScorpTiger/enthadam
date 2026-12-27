@@ -23,13 +23,19 @@ final class Downloader {
     static final Map<String, Boolean> cancelled = new ConcurrentHashMap<>();
 
     static long run(Context ctx, String id, String url, File out, Map<String, String> headers, long expected, Progress p) throws IOException {
+        return run(ctx, id, url, out, headers, expected, p, false);
+    }
+
+    /** resume: keep a part-downloaded file from an earlier run and carry on from its end. */
+    static long run(Context ctx, String id, String url, File out, Map<String, String> headers, long expected, Progress p, boolean resume) throws IOException {
         PowerManager.WakeLock wl = null; WifiManager.WifiLock wifi = null;
         try {
             try { wl = ((PowerManager) ctx.getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "enthadam:download"); wl.acquire(6 * 3600_000L); } catch (Exception ignored) {}
             try { wifi = ((WifiManager) ctx.getApplicationContext().getSystemService(Context.WIFI_SERVICE)).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "enthadam:download"); wifi.acquire(); } catch (Exception ignored) {}
             out.getParentFile().mkdirs();
-            if (out.exists()) out.delete();
             long have = 0, total = expected > 0 ? expected : -1;
+            if (resume && out.exists() && (expected <= 0 || out.length() <= expected)) have = out.length();
+            else if (out.exists()) out.delete();
             int failures = 0;
             IOException lastErr = null;
             while (true) {

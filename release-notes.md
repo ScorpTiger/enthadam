@@ -5,5 +5,6 @@ release notes too. Write for the people using the app. For anything removed, alw
 Format:  - What was removed — Why: the reason
 -->
 ## New
+- Map downloads carry on in the background when you leave or close En Thadam (Android 14 and newer), with a progress notification; open the app afterwards and they install by themselves
 
 ## Removed

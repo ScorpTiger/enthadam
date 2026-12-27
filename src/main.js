@@ -352,16 +352,19 @@ function wantedRegions() {
 const regionName = (id) => state.index?.regions?.find((r) => r.id === id)?.name || (id === 'ksa' ? 'Saudi Arabia' : id);
 
 /* ---------- automatic updates ---------- */
+// Background map downloads (Android 14+): files finished while the app was closed are installed on the next run.
+async function bgDownloadsReady() { const st = await native.dlState(); return (st.items || []).some((i) => i.status === 'done'); }
 async function checkUpdates(manual = false) {
   if (remote.isOff('mapUpdates')) { if (manual) toast(remote.reason('mapUpdates'), 7000); return; }
   if (state.update.busy) return manual && toast('Already updating…');
   if (!S.updateRepo) { if (manual) toast('Set the map update source first (Maps → Updates)'); return; }
-  if (!manual && !packs.connectionOk(S.autoUpdate)) return;
+  const bgReady = await bgDownloadsReady().catch(() => false);
+  if (!manual && !bgReady && !packs.connectionOk(S.autoUpdate)) return;
   tiles.resetOnline(); // a slow satellite tile shouldn't block the update check
-  if (!tiles.isOnline()) { if (manual) toast('No internet — keeping your current offline maps'); return; }
+  if (!tiles.isOnline() && !bgReady) { if (manual) toast('No internet — keeping your current offline maps'); return; }
   state.update.busy = true; setUpdateMsg('Checking for map updates…');
   try {
-    const remote = await packs.listRemote(S.updateRepo, S.updateToken);
+    const remote = await packs.listRemote(S.updateRepo, S.updateToken, { offlineOk: bgReady });
     S.lastUpdateCheck = Date.now(); store.saveSetting('lastUpdateCheck', S.lastUpdateCheck);
     state.remote = remote;
     state.index = (await packs.cachedIndex()) || state.index;
@@ -376,6 +379,8 @@ async function checkUpdates(manual = false) {
     const todo = Object.values(remote).filter((r) => wanted.has(r.area || 'ksa') && (!installed[r.key] || installed[r.key][0] < r.version) && !sameFile(r) && !(S.packSkip || []).includes(r.key) && (r.key !== 'routing' || S.routingAsked));
     if (!todo.length) { setUpdateMsg(''); if (manual) toast('Maps are up to date'); return; }
     let changed = false;
+    // Downloads the user asked for also carry on with the app closed (Android 14+, with a notification).
+    if (manual) packs.queueBackground(todo.filter((r) => r.kind !== 'poi'), S.updateToken).then((bg) => { if (bg) act.log('update', `background download queued: ${todo.length} file(s)`); }).catch(() => {});
     for (const item of todo) {
       const label = packs.label(item.key);
       try {
@@ -2339,7 +2344,13 @@ async function addRegion(id) {
   state.noMapDismissed = false; act.log('update', `region added: ${id}`);
   toast(`Downloading ${regionName(id)}…`, 4000);
   // Another download is running: this region is picked up as soon as it finishes.
-  if (state.update.busy) { state.update.again = true; return; }
+  if (state.update.busy) {
+    state.update.again = true;
+    // Queue this region's files for the background right away, in case the app is closed before the current download ends.
+    const items = Object.values(state.remote || {}).filter((r) => (r.area || 'ksa') === id && r.kind !== 'poi' && !(S.packSkip || []).includes(r.key));
+    packs.queueBackground(items, S.updateToken).catch(() => {});
+    return;
+  }
   await checkUpdates(true);
 }
 async function removeRegion(id) {
@@ -2347,6 +2358,7 @@ async function removeRegion(id) {
   const total = files.reduce((t, m) => t + (m.size || 0), 0);
   if (!(await confirmBox(`Remove ${esc(regionName(id))} from this unit${total ? ` and free ${gb(total)}` : ''}? Your trips and waypoints there are kept.`))) return regionSheet();
   const set = new Set(S.regions || []); set.delete(id); setS('regions', [...set]);
+  await native.dlDrop(`/${id}-`); // stop its background downloads too
   for (const m of files) await store.deleteMapFile(m.name);
   if (id === 'ksa') { for (const k of (await store.getAllKeys('kv')).filter((k) => String(k).startsWith('poi:'))) await store.del('kv', k); state.poiVersion = null; setPOIs([]); }
   act.log('data', `region removed: ${id} (${gb(total)})`);
@@ -3347,6 +3359,8 @@ async function boot() {
   map.on('webglcontextlost', () => act.log('error', 'graphics context lost'));
   map.on('webglcontextrestored', () => { act.log('app', 'graphics context restored'); redrawTiles(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => resumeAreaDownloads('back in En Thadam'), 2000); });
+  // Maps that finished downloading while En Thadam was closed or in the background: install them now.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(async () => { if (!state.update.busy && (await bgDownloadsReady().catch(() => false))) checkUpdates(false); }, 1500); });
   window.addEventListener('online', () => setTimeout(() => resumeAreaDownloads('internet back'), 5000));
   gps.start(S.demoGps);
   // Background GPS while recording, following a route or on Android Auto, so the phone can be locked.

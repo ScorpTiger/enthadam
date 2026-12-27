@@ -214,6 +214,39 @@ if True:
         ok = bool(bool(res) and res.get('ok') and mono and not restartedAtZero)
         return (ok, {'cutAtMB': round(cutAt / 1e6, 1), 'bytesDuringCutMB': round((during or [0, 0])[1] / 1e6, 1), 'result': res, 'monotonic': mono, 'restartedAtZero': restartedAtZero, 'events': len(evs)})
 
+    @step('Background download: a queued 68 MB map file finishes with En Thadam in the background, with a notification; the app then picks it up at once')
+    def _():
+        q = ev("""(async()=>{ const N = window.Capacitor.Plugins.ThadamNative, F = window.Capacitor.Plugins.Filesystem, P = window.__P;
+          await F.mkdir({ path: 'dl', directory: 'CACHE', recursive: true }).catch(()=>{});
+          await F.deleteFile({ path: 'dl/bg.rrt', directory: 'CACHE' }).catch(()=>{});
+          const { uri } = await F.getUri({ path: 'dl/bg.rrt', directory: 'CACHE' }); window.__bgUri = uri;
+          try { return await N.dlQueue({ items: [{ url: P.routing.url, path: uri, size: P.routing.size, label: 'Test: road directions' }] }); } catch (e) { return { err: String(e.message || e) }; } })()""")
+        if not q or not q.get('background'): return (False, {'queue': q, 'note': 'not queued for the background'})
+        time.sleep(3)
+        adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
+        notif = ''; status = None; end = time.time() + 300; sawRunning = False
+        while time.time() < end:
+            raw = adb('shell', 'run-as', PKG, 'cat', 'files/dlqueue.json', timeout=30)
+            try: items = json.loads(raw or '[]')
+            except Exception: items = []
+            it = next((i for i in items if i.get('path', '').endswith('/bg.rrt')), None)
+            status = it and it.get('status')
+            if status == 'running' and not sawRunning:
+                sawRunning = True
+                notif = adb('shell', 'dumpsys', 'notification', '--noredact', timeout=60)
+            if status in ('done', 'failed'): break
+            time.sleep(3)
+        size = adb('shell', 'run-as', PKG, 'stat', '-c', '%s', 'cache/dl/bg.rrt', timeout=30).strip()
+        jobs = adb('shell', 'dumpsys', 'jobscheduler', timeout=60)
+        hasNotif = 'Downloading maps' in notif
+        # Back to the app: asking for the same file must return straight away (no second download).
+        adb('shell', 'am', 'start', '-n', f'{PKG}/.MainActivity'); time.sleep(4)
+        t = ev("""(async()=>{ const N = window.Capacitor.Plugins.ThadamNative, P = window.__P; const t0 = Date.now();
+          try { const r = await N.dlStart({ id: 'tbg', url: P.routing.url, path: window.__bgUri, size: P.routing.size }); return { bytes: r.bytes, background: !!r.background, s: (Date.now()-t0)/1000 }; } catch (e) { return { err: String(e.message || e) }; } })()""")
+        want = ev("window.__P.routing.size")
+        ok = bool(status == 'done' and str(want) == size and hasNotif and t and t.get('background') and t.get('bytes') == want and t.get('s', 99) < 5)
+        return (ok, {'status': status, 'fileBytes': size, 'want': want, 'notification': hasNotif, 'pickup': t, 'jobSeen': 'MapDownloadJob' in jobs or 'thadam' in jobs})
+
     @step('Car map: install a small region map (Qatar) through the app, then copy it for the car — sizes match')
     def _():
         r = ev("""(async()=>{ const t = window.__thadam, P = window.__P; const t0 = Date.now();

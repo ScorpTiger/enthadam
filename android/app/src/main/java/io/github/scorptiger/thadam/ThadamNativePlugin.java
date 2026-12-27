@@ -317,7 +317,8 @@ public class ThadamNativePlugin extends Plugin {
         catch (Exception e) { call.reject(e.getMessage()); }
     }
 
-    /** Download a big file to app storage, carrying on after a dropped connection (see Downloader). */
+    /** Download a big file to app storage, carrying on after a dropped connection (see Downloader).
+     *  If the same file is in the background queue (dlQueue), wait for that instead of downloading it twice. */
     @PluginMethod
     public void dlStart(PluginCall call) {
         final String id = call.getString("id", "dl"), url = call.getString("url");
@@ -325,20 +326,78 @@ public class ThadamNativePlugin extends Plugin {
         if (url == null || path.isEmpty()) { call.reject("url and path needed"); return; }
         if (path.startsWith("file://")) path = android.net.Uri.parse(path).getPath();
         final java.io.File out = new java.io.File(path);
+        final String fpath = out.getAbsolutePath();
         final java.util.Map<String, String> hdr = new java.util.HashMap<>();
         JSObject h = call.getObject("headers");
         if (h != null) { java.util.Iterator<String> it = h.keys(); while (it.hasNext()) { String k = it.next(); hdr.put(k, h.optString(k)); } }
         final long expected = call.getLong("size", 0L) == null ? 0 : call.getLong("size", 0L);
+        final android.content.Context ctx = getContext();
         new Thread(() -> {
             try {
-                long n = Downloader.run(getContext(), id, url, out, hdr, expected, (bytes, total) -> {
+                org.json.JSONObject q = DlQueue.find(ctx, fpath);
+                if (q != null && !"failed".equals(q.optString("status"))) {
+                    // Follow the background download until it is finished.
+                    if (!DlQueue.running && !"done".equals(q.optString("status"))) DlQueue.schedule(ctx);
+                    long waitedIdle = 0;
+                    while (true) {
+                        q = DlQueue.find(ctx, fpath);
+                        if (q == null) throw new java.io.IOException("cancelled");
+                        String st = q.optString("status");
+                        if ("done".equals(st) && out.exists() && (expected <= 0 || out.length() == expected)) {
+                            DlQueue.remove(ctx, fpath);
+                            JSObject ev = new JSObject(); ev.put("id", id); ev.put("bytes", out.length()); ev.put("total", out.length()); notifyListeners("dlProgress", ev);
+                            JSObject r = new JSObject(); r.put("bytes", out.length()); r.put("path", fpath); r.put("background", true); call.resolve(r); return;
+                        }
+                        if ("failed".equals(st) || "done".equals(st)) break; // fall back to a download here
+                        JSObject ev = new JSObject(); ev.put("id", id); ev.put("bytes", Math.max(q.optLong("bytes"), out.exists() ? out.length() : 0)); ev.put("total", q.optLong("total", expected)); notifyListeners("dlProgress", ev);
+                        if (!DlQueue.running) { waitedIdle += 1000; if (waitedIdle > 20000) break; } else waitedIdle = 0; // job couldn't start: do it here
+                        Thread.sleep(1000);
+                    }
+                    DlQueue.remove(ctx, fpath);
+                }
+                long n = Downloader.run(ctx, id, url, out, hdr, expected, (bytes, total) -> {
                     JSObject ev = new JSObject(); ev.put("id", id); ev.put("bytes", bytes); ev.put("total", total);
                     notifyListeners("dlProgress", ev);
-                });
-                JSObject r = new JSObject(); r.put("bytes", n); r.put("path", out.getAbsolutePath()); call.resolve(r);
+                }, true);
+                JSObject r = new JSObject(); r.put("bytes", n); r.put("path", fpath); call.resolve(r);
             } catch (Exception e) { call.reject(e.getMessage() == null ? "download failed" : e.getMessage()); }
         }, "download-" + id).start();
     }
+
+    /** Queue downloads to carry on in the background when the app is closed (Android 14+). Resolves {background}. */
+    @PluginMethod
+    public void dlQueue(PluginCall call) {
+        JSObject r = new JSObject();
+        if (!DlQueue.supported()) { r.put("background", false); call.resolve(r); return; }
+        try {
+            org.json.JSONArray items = call.getArray("items");
+            org.json.JSONArray norm = new org.json.JSONArray();
+            for (int i = 0; i < items.length(); i++) {
+                org.json.JSONObject o = items.getJSONObject(i);
+                String p = o.optString("path");
+                if (p.startsWith("file://")) o.put("path", android.net.Uri.parse(p).getPath());
+                norm.put(o);
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(getContext(), android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED && getActivity() != null)
+                androidx.core.app.ActivityCompat.requestPermissions(getActivity(), new String[] { android.Manifest.permission.POST_NOTIFICATIONS }, 7313);
+            DlQueue.enqueue(getContext(), norm);
+            r.put("background", true);
+            call.resolve(r);
+        } catch (Exception e) { call.reject(e.getMessage()); }
+    }
+
+    /** What the background queue holds (for the app to pick up finished downloads). */
+    @PluginMethod
+    public void dlState(PluginCall call) {
+        JSObject r = new JSObject();
+        try { r.put("items", new org.json.JSONArray(DlQueue.load(getContext()).toString())); } catch (Exception e) { r.put("items", new org.json.JSONArray()); }
+        r.put("running", DlQueue.running);
+        call.resolve(r);
+    }
+
+    /** Cancel and forget queued downloads whose file name contains `part`. */
+    @PluginMethod
+    public void dlDrop(PluginCall call) { DlQueue.drop(getContext(), call.getString("part", "\u0000")); call.resolve(); }
 
     @PluginMethod
     public void dlCancel(PluginCall call) { Downloader.cancelled.put(call.getString("id", ""), true); call.resolve(); }

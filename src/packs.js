@@ -95,9 +95,9 @@ export function remoteFromIndex(index) {
 }
 
 /** Ask GitHub which pack versions exist (the region index, or the release list before the first index). Newest per pack. */
-export async function listRemote(repo, token) {
+export async function listRemote(repo, token, opts = {}) {
   // The region index is public: always read (and refresh) it first, with or without an access token.
-  try { return remoteFromIndex(await fetchIndex(repo)); } catch { /* no index yet: read the releases */ }
+  try { return remoteFromIndex(await fetchIndex(repo)); } catch (e) { if (opts.offlineOk) { const c = await cachedIndex(); if (c) return remoteFromIndex(c); } /* no index yet: read the releases */ }
   const r = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`, { headers: headers(token) });
   if (r.status === 404) throw new Error(token ? 'Repository not found' : 'Repository not found — if it is private, add an access token');
   if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
@@ -118,16 +118,29 @@ export async function listRemote(repo, token) {
 }
 
 /** Download one pack version into on-device storage. Returns the stored file name. */
+/** File name a pack is stored under, and where the native download puts it first (app cache). */
+export function fileFor(item) {
+  const ext = item.name.endsWith('.json') ? 'json' : item.name.endsWith('.rrt') ? 'rrt' : 'pmtiles';
+  return item.area && item.area !== 'ksa' ? `${item.area}-${item.kind}-${item.version}.${ext}` : `ksa-${item.key || item.kind}-${item.version}.${ext}`;
+}
+export const cachePathFor = (item) => `dl/${fileFor(item)}`;
+/** Hand downloads to Android so they carry on with the app closed (Android 14+; elsewhere nothing happens). */
+export async function queueBackground(items, token) {
+  if (!Capacitor.isNativePlatform() || !items.length) return false;
+  await Filesystem.mkdir({ path: 'dl', directory: Directory.Cache, recursive: true }).catch(() => {});
+  const r = await native.dlQueue(items.map((it) => ({ url: it.url, path: cachePathFor(it), size: it.size || 0, label: label(it.key), headers: headers(token, true) })));
+  return !!r?.background;
+}
 export async function download(item, token, onProgress, signal, opts = {}) {
   const ext = item.name.endsWith('.json') ? 'json' : item.name.endsWith('.rrt') ? 'rrt' : 'pmtiles';
-  const file = item.area && item.area !== 'ksa' ? `${item.area}-${item.kind}-${item.version}.${ext}` : `ksa-${item.key || item.kind}-${item.version}.${ext}`;
+  const file = fileFor(item);
   let stream;
   let cleanup = async () => {};
   if (Capacitor.isNativePlatform()) {
     // Native streaming download to app cache (no CORS, follows GitHub's redirect), then copy into app storage.
     const path = `dl/${file}`;
     await Filesystem.mkdir({ path: 'dl', directory: Directory.Cache, recursive: true }).catch(() => {});
-    await Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {});
+    // No delete here: a part-done or finished background download of this file is picked up where it is.
     const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache });
     await native.fetchFile(item.url, path, { headers: headers(token, true), size: item.size, onProgress: (f, b) => onProgress?.(0.9 * Math.min(1, f), b) });
     const res = await fetch(Capacitor.convertFileSrc(uri));
